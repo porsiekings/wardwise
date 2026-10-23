@@ -1,0 +1,2 @@
+# wardwise
+School Managment System

@@ -30,7 +30,8 @@ It grows into student records, attendance, portals, academics and fees, followin
   3. **Test** it and show the results. Never skip tests.
   4. **Try it:** exact steps for the owner to try it on a Windows laptop and an Android phone.
   5. **Done-when check** against the PRD and DECISIONS.md.
-  6. **Questions**, maximum 3.
+  6. **Screenshots** of every new or changed screen at phone (360px), tablet (768px) and laptop (1024px+) sizes.
+  7. **Questions**, maximum 3.
 - Keep explanations short and simple. The owner is not a developer.
 - If something is unclear, make a sensible assumption, state it in one line, and continue.
 - After an approved stage: all tests pass, then commit with a clear message and push to GitHub.
@@ -50,6 +51,13 @@ It grows into student records, attendance, portals, academics and fees, followin
 5. **Messaging and payments run in sandbox or test mode with fake data only.** Never contact real parents or take real money until the owner approves in writing.
 6. **Demo data only** until the owner says otherwise. Use invented names, clearly fake phone numbers (for example 0800 000 0001) and no real photos (initials instead).
 7. **Secrets never go in Git.** Use `.env.local`, listed in `.gitignore`. Provide `.env.example`.
+8. **Design quality standard** (DECISIONS.md, 23 October 2026). Every screen must be beautiful, seamless and responsive:
+   - Looks intentional at 360, 768, 1024 and 1440px+, portrait and landscape: no sideways scroll, cut-off or overlap.
+   - Works with touch, mouse and keyboard, with a visible focus outline. Meets WCAG 2.2 AA.
+   - Lighthouse 90+ (Performance, Accessibility, Best Practices, mobile) for the public homepage and gate screen. Images optimised, fonts self-hosted.
+   - Designed loading, empty and error states in plain English. Subtle transitions that respect "reduce motion". No layout jumps.
+   - Distinctive, following DESIGN.md, with the school's brand colour as the hero. The public homepage feels custom-made, not a template.
+   - Automated checks prove the first four points in every stage, and screenshots at three sizes come before each approval.
 
 ## Technical plan (Stage 3, adapted for SaaS; confirm in the Stage 0 plan)
 

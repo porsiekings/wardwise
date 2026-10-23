@@ -53,3 +53,7 @@ supabase/.branches
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# design screenshots (npm run screenshots)
+/screenshots/
+/lighthouse/

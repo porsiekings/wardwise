@@ -1,0 +1,92 @@
+# Wardwise: multi-school data model
+
+This is the database design for many schools on one platform (PRD v1.2). It adapts `docs/reference/schema-single-school.sql`, which was written for one school per database.
+
+**Status:** Stage 1 builds only the **platform** part (section 1). Each school table in section 3 is built in the stage listed next to it, following these rules. Change this file when a stage changes the design.
+
+## The rules every table follows
+
+1. **Two areas.**
+   - `platform` holds what sits above schools: the list of schools, the platform owner and the console log. The browser can't reach it. It's only used through checked functions.
+   - `public` holds school data. Every table there has `school_id uuid not null` referencing `platform.schools(id)`.
+2. **A person's school comes from the server.** The `school_member` table (Stage 2) records which school each account belongs to. Access rules read it through `my_school_id()`, never from anything the browser sends. Each account belongs to **exactly one** school (`unique (user_id)`), so there is no switching (DECISIONS v1.2 item 3).
+3. **Every access rule checks the school first**, then the role:
+   `using (school_id = my_school_id() and <role rule>)`.
+4. **Links can't cross schools.** Every school table has `unique (school_id, id)`, and every link between school tables uses both columns:
+   `foreign key (school_id, student_id) references student (school_id, id)`.
+   So the database itself refuses, for example, a Samdeb guardian linked to an Echelon student.
+5. **Nothing important is deleted.** Students, guardians and schools are archived or disabled. Attendance events and audit logs are add-only, and corrections are new rows.
+6. **The guard tests** (`supabase/tests/00_guard_school_separation.test.sql`) fail if any `public` table lacks `school_id uuid not null`, row-level security or an access policy, or if the `platform` area becomes reachable from the browser.
+
+## 1. Platform area (built in Stage 1)
+
+| Table | What it holds |
+| --- | --- |
+| `platform.schools` | Name, short name, web address (`subdomain`, unique and unchangeable), brand and tint colours (readability checked), logo, address, time zone, start/late/close times (empty until confirmed), duplicate-scan window, absence-alert time and auto-send, message budget, status (active or disabled). Can't be deleted. |
+| `platform.owners` | The platform owner account(s). |
+| `platform.audit_log` | The console log: who, what, which school, when. Add-only. |
+
+**Checked functions:**
+- `school_public(subdomain)`: public details of an active school. Anyone may call it.
+- `console_*`: owner only. Each one logs what it does.
+- `platform_register_owner`: server secret key only.
+
+**Later:** when the owner console needs to look inside a school's data (support), it will do so only through `console_*` functions that write a log row for every view. Schools are told about this in writing (DECISIONS v1.2 item 4).
+
+## 2. Who is asking? (Stage 2)
+
+```sql
+create table school_member (
+  school_id    uuid not null references platform.schools (id),
+  user_id      uuid not null unique references auth.users (id),  -- one school per account
+  role         user_role not null,      -- proprietor, school_admin, teacher, gate_officer, parent, student
+  status       account_status not null default 'active',
+  full_name    text not null,
+  guardian_id  uuid,                    -- parent accounts:  (school_id, guardian_id) -> guardian
+  student_id   uuid,                    -- student accounts: (school_id, student_id)  -> student
+  must_change_password boolean not null default true,
+  primary key (school_id, user_id)
+);
+
+-- security definer, search_path = '':
+my_school_id()  -- school_id of the signed-in, active member; null otherwise
+my_role()       -- their role
+is_admin()      -- my_role() in ('proprietor', 'school_admin')
+```
+
+Role names follow the PRD's six roles. "Super admin" becomes **proprietor**, one per school (DECISIONS v1.2 item 5). The platform owner is **not** a school member.
+
+## 3. School tables (each built in its stage)
+
+Changes from the one-school reference are in **bold**.
+
+| Table | Stage | Notes |
+| --- | --- | --- |
+| `school_member` | 2 | See above. **Replaces `app_user`.** |
+| `audit_log` | 2 | Per school, add-only. **Has `school_id`.** Records sensitive actions and every view of sensitive records (CLAUDE.md rule 4). |
+| `academic_year`, `term`, `non_school_day` | 4 | **`unique (school_id, day)`** for non-school days. |
+| `class` | 4 | **`unique (school_id, academic_year_id, level, arm)`**. Class teacher links via `(school_id, class_teacher_id)` → `school_member`. |
+| `student` | 4 | **`unique (school_id, admission_no)`**, since admission numbers only need to be unique within a school. Archived, never deleted. |
+| `guardian` | 4 | Phone required. Consent date and method (NDPA). |
+| `student_guardian` | 4 | **Both links include `school_id`**, so a student and guardian from different schools can't be linked. |
+| `card_token` | 5 | 20+ random characters from `gen_random_bytes`, **unique across the whole platform**. Disabled at once on reissue. One active card per student. Admins only. |
+| `attendance_event` | 6 | Add-only. Corrections point at the event they replace. Manual entries need a reason. |
+| `early_dismissal`, `excused_absence` | 6, 8 | As in the reference, with composite links. |
+| `message_template`, `message` | 7 | **`unique (school_id, key, channel)`**. `message` is the send queue. |
+| `daily_attendance` (view) | 8 | Calculated from events, never typed in. **Uses each school's own time zone.** |
+
+## 4. The gate rule (Stage 6)
+
+`record_scan(token, method, gate, confirm_reentry)` keeps the reference's order of checks, with one change: the card is looked up **only within the officer's school**:
+
+```sql
+select * into v_card from card_token
+ where token = upper(btrim(p_token))
+   and school_id = my_school_id();
+```
+
+A card from any other school is therefore simply not found, and the screen shows **"Card not recognised"**. It never reveals that the card exists elsewhere (DECISIONS v1.2 item 6). Late uses the school's own `late_after` and time zone. The gate won't run until the school's start, late and close times are set.
+
+## 5. Later phases
+
+Portals, academics, progress and messaging (PRD 6.17), and fees follow the same rules: `school_id` on every table, composite links, access rules that check `my_school_id()` first, and guard tests.

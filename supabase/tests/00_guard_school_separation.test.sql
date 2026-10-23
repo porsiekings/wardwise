@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(9);
 
 -- Tables without a "school_id uuid not null" column.
 create function pg_temp.tables_missing_school_id() returns text[]
@@ -69,6 +69,27 @@ select ok('guard_selftest_bad' = any(pg_temp.tables_without_rls()),
   'Guard catches a table with row-level security off');
 select ok('guard_selftest_bad' = any(pg_temp.tables_without_policies()),
   'Guard catches a table with no access policy');
+
+-- 7 to 9: the platform area (above schools) stays locked away from the browser.
+select ok(not has_schema_privilege('anon', 'platform', 'usage')
+          and not has_schema_privilege('authenticated', 'platform', 'usage'),
+  'Browser roles cannot enter the platform area');
+
+select is(
+  (select coalesce(array_agg(c.relname::text order by c.relname), '{}')
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'platform' and c.relkind in ('r', 'p') and not c.relrowsecurity),
+  '{}'::text[],
+  'Every platform table has row-level security switched on');
+
+select is(
+  (select coalesce(array_agg(distinct c.relname::text), '{}')
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   cross join (values ('anon'), ('authenticated')) r(role)
+   where n.nspname = 'platform' and c.relkind in ('r', 'p', 'v', 'm')
+     and has_table_privilege(r.role, c.oid, 'select, insert, update, delete')),
+  '{}'::text[],
+  'Browser roles have no rights on any platform table');
 
 select * from finish();
 

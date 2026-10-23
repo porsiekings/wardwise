@@ -26,8 +26,20 @@ jobs:
       - name: Install test browser
         run: npx playwright install --with-deps chromium
 
+      # Database, sign-in (gotrue) and the API (kong, postgrest); the rest is not needed for tests.
       - name: Start local database
-        run: npx supabase db start
+        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Pass the local database settings to the app
+        run: |
+          npx supabase status -o json | node -e '
+            let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+              const st = JSON.parse(s.slice(s.indexOf("{")));
+              console.log("NEXT_PUBLIC_SUPABASE_URL=" + st.API_URL);
+              console.log("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=" + st.PUBLISHABLE_KEY);
+              console.log("SUPABASE_SECRET_KEY=" + st.SECRET_KEY);
+              console.log("ROOT_DOMAINS=localhost");
+            });' >> "$GITHUB_ENV"
 
       - name: Run all tests
         run: npm test

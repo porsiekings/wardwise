@@ -45,6 +45,25 @@
   --text-body--line-height: 24px;
   --text-caption: 14px;
   --text-caption--line-height: 20px;
+  /* Large welcome headings on public school pages. */
+  --text-display: 34px;
+  --text-display--line-height: 40px;
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 56px;
+
+  /* Hover shade for ink buttons (white text on it stays above 13:1). */
+  --color-ink-hover: #24364a;
+
+  /* Content appears with a short, gentle fade. Switched off by "reduce motion" below. */
+  --animate-fade-in: fade-in 200ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 html {
@@ -62,4 +81,21 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+/* On brand-coloured areas the ink ring would vanish on dark brands, so use white there. */
+.on-brand :focus-visible {
+  outline-color: var(--color-on-brand);
+}
+
+/* "Reduce motion" switches off every animation and transition. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

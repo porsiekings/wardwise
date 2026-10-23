@@ -35,6 +35,22 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
 - **Design system:** Stage 1 tokens and components. See DESIGN.md. Samdeb's brand green must stay clearly different from the gate "saved" green; check this in Stage 6.
 - **Hosting cost estimate (Stage 3):** about US$35 to 50 a month at the start; to be re-checked for a single shared platform.
 - **23 October 2026, Stage 0 tools confirmed:** Next.js 16.4 with TypeScript and Tailwind; Supabase CLI 2.122 (local, in Docker); Vitest, pgTAP and Playwright (360px Android profile); GitHub Actions on Node 24. The app runs on port 3000 (or the next free port); browser tests use port 3100.
+- **23 October 2026, Stage 1 (platform foundation):**
+  - **Platform area.** The few tables that sit above schools (the list of schools, the platform owner and the console log) live in a separate `platform` database area that the browser can't reach. They're used only through checked functions. CLAUDE.md's "every table has `school_id`" rule applies to all **school data** (the `public` area), and guard tests enforce both.
+  - **Addresses.** The owner console is at `console.wardwise.ng` (locally `console.localhost`). Each school is at `<school>.wardwise.ng`. Reserved names that can't be schools: www, console, admin, api, app, mail, support, status. A school's web address can't change once created, so links and ID cards keep working.
+  - **School colours** must be readable: white text on the brand colour and ink text on the tint, both at least 4.5:1.
+  - **Start, late and close times** may stay empty until the school confirms them. The gate (Stage 6) won't run without them.
+  - **Logo upload** moves to Stage 3 (website editor). The field exists now.
+  - **Console "view usage"** waits until there's something to count (students and scans).
+  - The full multi-school design is in `docs/DATA-MODEL.md`.
+- **23 October 2026, design quality standard (approved by the owner):** every screen must be beautiful, seamless and responsive on every device.
+  1. **Responsive everywhere.** Every screen must look intentional on 360px phones, 768px tablets, 1024px laptops and 1440px+ desktops, in portrait and landscape. No sideways scrolling, nothing cut off, nothing overlapping.
+  2. **Works with every input.** Touch, mouse and keyboard, with a visible focus outline.
+  3. **Accessible.** Meets WCAG 2.2 AA.
+  4. **Fast on slow data.** Lighthouse scores 90+ for Performance, Accessibility and Best Practices on mobile, for the public homepage and the gate screen. Images are optimised and fonts self-hosted.
+  5. **Seamless.** Every screen has a designed loading state, empty state and error state in plain English. Transitions are smooth and subtle, and switch off when "reduce motion" is on. Nothing jumps around while loading.
+  6. **Beautiful and distinctive.** Follow `docs/DESIGN.md`. Samdeb green is the hero. The public homepage must feel like a premium, custom-designed school website, not a template.
+  7. **Proof every stage.** Automated checks cover points 1 to 4. At the end of each stage, the owner sees screenshots of the new screens at phone, tablet and laptop sizes before approving.
 
 ## Completed work (reference)
 

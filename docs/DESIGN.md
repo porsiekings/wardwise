@@ -1,0 +1,84 @@
+# Wardwise design (from Stage 1)
+
+Full interactive design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk
+
+## Principles
+
+1. Readable at arm's length in daylight: body text 17px, nothing below 14px, text contrast at least 4.5:1.
+2. Thumb-sized: every tap target at least 48px; gate buttons 64px tall and full width.
+3. Never colour alone: gate states differ in brightness, icon and headline word.
+4. One school per screen: the header always shows that school's colour and name. No switching.
+5. Plain English: every problem message says what happened and what to do next.
+6. Only what is needed: the least personal data that does the job.
+
+## School brands
+
+| School | Brand | Tint | Status |
+| --- | --- | --- | --- |
+| Samdeb | `#065F46` green | `#ECFDF5` | Green confirmed; gold `#D97706` unconfirmed |
+| Echelon | `#0A3D8F` blue | `#EAF1FC` | Later customer |
+
+Samdeb's green brand must never be mistaken for the gate "saved" green. The gate result always uses the state colour, an icon and a headline word. Check contrast and distinguishability in Stage 6.
+
+## Colour tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `echelon-700` | `#0A3D8F` | Echelon School brand blue. Header bars, primary buttons and card headers when the active school is Echelon. White text on it: 10.1:1. |
+| `echelon-50` | `#EAF1FC` | Echelon light tint. Selected rows and soft backgrounds behind Echelon brand elements. Ink text on it passes. |
+| `brand` | `(per school)` | The school's own colour, set in each school's settings. Components use this, never a school colour directly. |
+| `brand-tint` | `(per school)` | The school's light tint, set with brand. |
+| `on-brand` | `#FFFFFF` | Text and icons on brand fills. |
+| `ink` | `#13202F` | Main text on surface and surface-sunk (16.5:1 on white). Also the offline banner fill and the focus ring. |
+| `ink-muted` | `#4B5866` | Secondary text: class names, IDs, timestamps. 7.3:1 on white, 6.6:1 on surface-sunk. |
+| `line` | `#D6DDE5` | Dividers between list rows. Decorative only, never the edge of something you can tap. |
+| `line-strong` | `#6E7A88` | Borders of inputs and secondary buttons, so their edges stay visible in sunlight (4.4:1 on white). |
+| `surface` | `#FFFFFF` | Page and card background. The system has one light theme because gate screens are used outdoors. |
+| `surface-sunk` | `#F1F4F7` | Page background behind white cards, and empty camera area. |
+| `success` | `#1B7F44` | GREEN gate state: scan saved (checked in or checked out). Fills the result band with on-state text (5.0:1). Mid-dark, clearly lighter than danger. |
+| `success-tint` | `#E6F4EC` | Soft green behind Present tags and saved-message rows. |
+| `success-ink` | `#0F5A2F` | Green text on success-tint or surface (7.9:1 on white). |
+| `warning` | `#F2B705` | AMBER gate state: needs the officer to decide (already left, confirm re-entry) and the Late tag. Very light, so it differs from green and red by brightness, not only hue. Always ink text on it (9.1:1), never white. |
+| `warning-tint` | `#FFF5D6` | Soft amber behind warning notes. |
+| `warning-ink` | `#6B4300` | Amber-family text on warning-tint or surface (8.5:1 on white). |
+| `danger` | `#8E1418` | RED gate state: scan refused or not saved. Very dark, so it differs from success green by brightness as well as hue. on-state text on it: 9.6:1. |
+| `danger-tint` | `#FCEBEC` | Soft red behind failed-message rows and form errors. |
+| `danger-ink` | `{danger}` | Red text for form errors on surface or danger-tint. |
+| `on-state` | `#FFFFFF` | Text and icons on success and danger fills. |
+| `offline` | `{ink}` | Fill of the no-internet banner, with on-state text. Deliberately not red, green or amber: it is a different kind of problem. |
+| `focus-ring` | `{ink}` | Keyboard focus outline: 3px ink with a 2px white gap. Visible on every fill. |
+
+## Type
+
+Font: **Atkinson Hyperlegible**, falling back to Roboto, then system-ui. Self-host it before launch.
+
+| Style | Size | Use |
+| --- | --- | --- |
+| `gate-state` | 30px / 34px, weight 700 | The one headline on a gate result: what just happened. Readable at arm's length outdoors. |
+| `gate-name` | 26px / 30px, weight 700 | Student's full name on a gate result, under the photo. |
+| `title` | 22px / 28px, weight 700 | Screen title. One per screen. |
+| `heading` | 18px / 24px, weight 700 | Section heading inside a screen. |
+| `body` | 17px / 24px, weight 400 | Default text. 17px, a step larger than usual, for small screens in daylight. |
+| `body-strong` | 17px / 24px, weight 700 | Button labels and names in lists. |
+| `caption` | 14px / 20px, weight 400 | Smallest text allowed: class, ID, time. Never smaller than 14px. |
+
+Spacing: 4, 8, 12, 16, 24, 32px. Radius: 6, 12, 20px, and round. Tap sizes: 48px minimum, 64px at the gate. Gate photo: 120px.
+
+## Gate result states (all must exist)
+
+| # | State | Colour | Headline | Recorded? | Ends |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Checked in | green | Checked in | check-in | next scan, or 3 s |
+| 2 | Checked in, late | green with amber Late tag | Checked in | check-in, late | next scan, or 3 s |
+| 3 | Manual check-in or out | green with Manual tag | Checked in / out | marked manual, with reason | next scan, or 3 s |
+| 4 | Checked out | green | Checked out | check-out | next scan, or 3 s |
+| 5 | Checked out, early dismissal | green with amber note | Checked out | check-out | next scan, or 3 s |
+| 6 | Already left | amber | Already left: coming back in? | only if Yes | officer's choice |
+| 7 | Card not recognised (also any other school's card) | red | Card not recognised | nothing | officer |
+| 8 | Card disabled | red | Card disabled | nothing | officer |
+| 9 | Student not active | red | Student not active | nothing | officer |
+| 10 | Duplicate scan | red | Already scanned | nothing | officer |
+| 11 | Save failed | red | Not saved | nothing | officer scans again |
+| 12 | No internet | dark | No internet | nothing | connection returns |
+
+Sound and vibration: green is one short beep and pulse; amber is two; red is one long low buzz and a long pulse.

@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/*
+ * Wardwise design tokens (docs/DESIGN.md).
+ * One light theme only: gate screens are used outdoors in daylight.
+ */
+@theme {
+  /* School brand: set per school in later stages. Components use these, never a school colour directly. */
+  --color-brand: #13202f;
+  --color-brand-tint: #f1f4f7;
+  --color-on-brand: #ffffff;
+
+  --color-ink: #13202f;
+  --color-ink-muted: #4b5866;
+  --color-line: #d6dde5;
+  --color-line-strong: #6e7a88;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #f1f4f7;
+
+  --color-success: #1b7f44;
+  --color-success-tint: #e6f4ec;
+  --color-success-ink: #0f5a2f;
+  --color-warning: #f2b705;
+  --color-warning-tint: #fff5d6;
+  --color-warning-ink: #6b4300;
+  --color-danger: #8e1418;
+  --color-danger-tint: #fcebec;
+  --color-danger-ink: #8e1418;
+  --color-on-state: #ffffff;
+  --color-offline: #13202f;
+  --color-focus-ring: #13202f;
+
+  --font-sans: var(--font-atkinson), Roboto, system-ui, sans-serif;
+
+  /* Type scale: nothing below 14px. */
+  --text-gate-state: 30px;
+  --text-gate-state--line-height: 34px;
+  --text-gate-name: 26px;
+  --text-gate-name--line-height: 30px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-body: 17px;
+  --text-body--line-height: 24px;
+  --text-caption: 14px;
+  --text-caption--line-height: 20px;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-surface-sunk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

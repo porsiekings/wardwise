@@ -5,16 +5,16 @@ import { at, CONSOLE, noSidewaysScroll, ROOT, signInAsOwner } from "./helpers";
 test.describe("school web addresses", () => {
   test("Samdeb's address shows Samdeb in its green", async ({ page }) => {
     await page.goto(at(`samdeb.${ROOT}`));
-    await expect(page.getByRole("heading", { name: "Welcome to Samdeb" })).toBeVisible();
-    await expect(page.getByRole("banner")).toHaveText("Samdeb School");
-    await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(6, 95, 70)");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Samdeb School" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("main .btn-brand").first()).toHaveCSS("background-color", "rgb(6, 95, 70)");
     await noSidewaysScroll(page);
   });
 
   test("Echelon's address shows Echelon in its blue", async ({ page }) => {
     await page.goto(at(`echelon.${ROOT}`));
-    await expect(page.getByRole("banner")).toHaveText("Echelon School");
-    await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(10, 61, 143)");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Echelon School" })).toBeVisible();
+    await expect(page.locator("main .btn-brand").first()).toHaveCSS("background-color", "rgb(10, 61, 143)");
   });
 
   test("an unknown address shows School not found", async ({ page }) => {

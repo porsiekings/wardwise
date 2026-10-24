@@ -71,6 +71,10 @@ Changes from the one-school reference are in **bold**.
 | --- | --- | --- |
 | `school_member` | 2 (built) | See above. **Replaces `app_user`.** |
 | `audit_log` | 2 (built) | Per school, add-only. **Has `school_id`.** Records sensitive actions and every view of sensitive records (CLAUDE.md rule 4). |
+| `website_settings` | 3 (built) | One row per school: motto, welcome, contact details, socials, and the homepage sections (prints, day, houses, life, quotes) as checked lists. **Public read** for active schools. |
+| `website_page` | 3 (built) | About and Admissions text. **Public read.** |
+| `news_post` | 3 (built) | Draft or published. Visitors see published posts only. A photo needs a description. **Public read (published).** |
+| `gallery_photo` | 3 (built) | Caption and order. **Public read.** |
 | `academic_year`, `term`, `non_school_day` | 4 | **`unique (school_id, day)`** for non-school days. |
 | `class` | 4 | **`unique (school_id, academic_year_id, level, arm)`**. Class teacher links via `(school_id, class_teacher_id)` → `school_member`. |
 | `student` | 4 | **`unique (school_id, admission_no)`**, since admission numbers only need to be unique within a school. Archived, never deleted. |
@@ -81,6 +85,13 @@ Changes from the one-school reference are in **bold**.
 | `early_dismissal`, `excused_absence` | 6, 8 | As in the reference, with composite links. |
 | `message_template`, `message` | 7 | **`unique (school_id, key, channel)`**. `message` is the send queue. |
 | `daily_attendance` (view) | 8 | Calculated from events, never typed in. **Uses each school's own time zone.** |
+
+### Website tables (Stage 3)
+
+- Built in `supabase/migrations/20261024120000_website.sql`.
+- Only the school's proprietor and admins can change them. Every change writes an audit row.
+- They are marked `wardwise:public-read`, because a school's website is public. The separation matrix still proves nobody can **change** another school's rows. Editor screens must always filter by the signed-in person's own school, since reading is open.
+- Photos live in the `school-website` storage bucket, in a folder named after the school id. Access rules let a school write only in its own folder. `website_note_upload` records the permission tick.
 
 ## 4. The gate rule (Stage 6)
 

@@ -50,6 +50,8 @@
   --text-display--line-height: 40px;
   --text-display-lg: 48px;
   --text-display-lg--line-height: 56px;
+  --text-display-xl: 60px;
+  --text-display-xl--line-height: 66px;
 
   /* Hover shade for ink buttons (white text on it stays above 13:1). */
   --color-ink-hover: #24364a;
@@ -78,7 +80,9 @@ body {
   line-height: var(--text-body--line-height);
 }
 
-:focus-visible {
+:focus-visible,
+/* Date boxes keep focus in their day, month and year parts, where :focus-visible doesn't match. */
+input[type="date"]:focus-within {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }

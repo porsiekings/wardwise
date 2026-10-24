@@ -41,6 +41,21 @@ const SCREENS: Screen[] = [
   { name: "school-add-person", host: NORTH, path: () => "/people/new", as: "admin" },
   { name: "school-person", host: NORTH, path: ({ teacherId }) => `/people/${teacherId}`, as: "admin" },
   { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
+  // Stage 3: the public website (Version 4 design) and its editor.
+  { name: "site-home", host: NORTH, path: () => "/" },
+  { name: "site-about", host: NORTH, path: () => "/about" },
+  { name: "site-admissions", host: NORTH, path: () => "/admissions" },
+  { name: "site-news", host: NORTH, path: () => "/news" },
+  { name: "site-gallery", host: NORTH, path: () => "/gallery" },
+  { name: "site-contact", host: NORTH, path: () => "/contact" },
+  { name: "website-editor", host: NORTH, path: () => "/website", as: "admin" },
+  { name: "website-details", host: NORTH, path: () => "/website/details", as: "admin" },
+  { name: "website-houses", host: NORTH, path: () => "/website/section/houses", as: "admin" },
+  { name: "website-day", host: NORTH, path: () => "/website/section/day", as: "admin" },
+  { name: "website-about-page", host: NORTH, path: () => "/website/pages/about", as: "admin" },
+  { name: "website-news", host: NORTH, path: () => "/website/news", as: "admin" },
+  { name: "website-news-new", host: NORTH, path: () => "/website/news/new", as: "admin" },
+  { name: "website-gallery", host: NORTH, path: () => "/website/gallery", as: "admin" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};
@@ -83,6 +98,10 @@ async function open(browser: Browser, screen: Screen, size: (typeof SIZES)[numbe
   await expect(page.locator('[role="status"][aria-live="polite"]')).toHaveCount(0);
   await page.waitForLoadState("load");
   await page.evaluate(() => document.fonts.ready);
+  // Long pages lay out lower sections only as the visitor scrolls near them
+  // (content-visibility). Lay everything out now, so each section is measured at the
+  // size a visitor sees, not at its placeholder height.
+  await page.addStyleTag({ content: "* { content-visibility: visible !important; }" });
   return { context, page };
 }
 
@@ -94,10 +113,26 @@ async function layoutProblems(page: Page) {
     const overflow = document.documentElement.scrollWidth - vw;
     if (overflow > 0) problems.push(`sideways scroll of ${overflow}px`);
 
+    // checkVisibility also hides what sits inside a closed <details> (such as a phone menu).
+    // 1px boxes are visually hidden on purpose (skip links, a file input behind its label).
     const isVisible = (el: Element) => {
       const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+      return r.width > 1 && r.height > 1 && el.checkVisibility({ visibilityProperty: true });
+    };
+    // Items in a strip that scrolls sideways on purpose (time tabs, photo panels) are
+    // scrolled out of view, not cut off. Overlaps there are hidden by the strip too.
+    const scroller = (el: Element) => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o === "auto" || o === "scroll") return p;
+      }
+      return null;
+    };
+    const outOfView = (el: Element) => {
+      const box = scroller(el)?.getBoundingClientRect();
+      if (!box) return false;
+      const r = el.getBoundingClientRect();
+      return r.left < box.left - 1 || r.right > box.right + 1;
     };
     const describe = (el: Element) =>
       `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
@@ -105,7 +140,7 @@ async function layoutProblems(page: Page) {
 
     const items = Array.from(
       document.body.querySelectorAll("a, button, input, select, textarea, label, h1, h2, h3, p, li"),
-    ).filter((el) => isVisible(el) && !devTools(el));
+    ).filter((el) => isVisible(el) && !devTools(el) && !outOfView(el));
 
     for (const el of items) {
       const r = el.getBoundingClientRect();
@@ -175,6 +210,14 @@ for (const screen of SCREENS) {
           mkdirSync("screenshots", { recursive: true });
           // Hide the developer toolbar: it only exists on the dev server, never for visitors.
           await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+          // Photos load as a visitor scrolls; load them all now so the full-page picture has no gaps.
+          await page.evaluate(async () => {
+            const images = Array.from(document.images);
+            for (const img of images) img.loading = "eager";
+            await Promise.all(
+              images.map((img) => (img.complete ? null : new Promise((done) => img.addEventListener("load", done, { once: true })))),
+            );
+          });
           await page.screenshot({ path: `screenshots/${screen.name}-${size.name}.png`, fullPage: true });
         }
         if (size.name === "laptop") {

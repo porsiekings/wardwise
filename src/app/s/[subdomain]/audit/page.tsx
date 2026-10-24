@@ -14,7 +14,7 @@ type Entry = {
   by_platform_owner: boolean;
   action: string;
   target_name: string | null;
-  details: { role?: Role; from?: Role; to?: Role };
+  details: { role?: Role; from?: Role; to?: Role; page?: string; title?: string; caption?: string };
 };
 
 /** Each log entry as a plain-English sentence. */
@@ -42,6 +42,30 @@ function describe(e: Entry): string {
       return `${who} replaced ${them} as proprietor`;
     case "owner_viewed_proprietor":
       return `${who} looked at the proprietor's details`;
+    case "website_details_updated":
+      return `${who} changed the website's details or homepage`;
+    case "website_page_updated":
+      return `${who} changed the ${e.details.page === "admissions" ? "Admissions" : "About"} page`;
+    case "news_created":
+      return `${who} started a news post: ${e.details.title ?? ""}`;
+    case "news_updated":
+      return `${who} edited a news post: ${e.details.title ?? ""}`;
+    case "news_published":
+      return `${who} published news: ${e.details.title ?? ""}`;
+    case "news_unpublished":
+      return `${who} unpublished news: ${e.details.title ?? ""}`;
+    case "news_deleted":
+      return `${who} deleted a news post: ${e.details.title ?? ""}`;
+    case "gallery_photo_added":
+      return `${who} added a gallery photo: ${e.details.caption ?? ""}`;
+    case "gallery_photo_removed":
+      return `${who} removed a gallery photo: ${e.details.caption ?? ""}`;
+    case "logo_updated":
+      return `${who} changed the school logo`;
+    case "logo_removed":
+      return `${who} removed the school logo`;
+    case "photo_uploaded":
+      return `${who} uploaded a photo, confirming permission to publish it`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }

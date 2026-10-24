@@ -36,6 +36,19 @@ from auth.users u where u.email like 'matrix-%@wardwise.test';
 insert into public.audit_log (school_id, action) values
   ('00000000-0000-0000-0000-0000000000aa', 'fixture'),
   ('00000000-0000-0000-0000-0000000000bb', 'fixture');
+-- Stage 3: website tables. News fixtures are drafts, which no other school may ever see.
+insert into public.website_settings (school_id, motto) values
+  ('00000000-0000-0000-0000-0000000000aa', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', 'Fixture B');
+insert into public.website_page (school_id, page, body) values
+  ('00000000-0000-0000-0000-0000000000aa', 'about', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', 'about', 'Fixture B');
+insert into public.news_post (school_id, title) values
+  ('00000000-0000-0000-0000-0000000000aa', 'Fixture A draft'),
+  ('00000000-0000-0000-0000-0000000000bb', 'Fixture B draft');
+insert into public.gallery_photo (school_id, image_path, caption) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000aa/gallery/a.webp', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-0000000000bb/gallery/b.webp', 'Fixture B');
 
 -- ---------- The matrix ----------
 
@@ -65,9 +78,18 @@ begin
 end $$;
 
 -- Tries every forbidden thing as every person; returns every one that worked (a leak).
+-- Tables visitors may read (the public website), marked 'wardwise:public-read'.
+create function pg_temp.public_read_tables() returns text[]
+language sql as $$
+  select coalesce(array_agg(c.relname::text), '{}')
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and obj_description(c.oid, 'pg_class') = 'wardwise:public-read'
+$$;
+
 create function pg_temp.leaks(p_tables text[]) returns text[]
 language plpgsql as $$
 declare
+  public_read text[] := pg_temp.public_read_tables();
   a constant uuid := '00000000-0000-0000-0000-0000000000aa';
   b constant uuid := '00000000-0000-0000-0000-0000000000bb';
   who record;
@@ -96,11 +118,13 @@ begin
     end if;
 
     foreach t in array p_tables loop
-      begin
-        execute format('select count(*) from public.%I where school_id = $1', t) using other into n;
-        if n > 0 then found := found || format('%s can READ the other school''s %s', who.role, t); end if;
-      exception when insufficient_privilege then null;
-      end;
+      if not t = any (public_read) then
+        begin
+          execute format('select count(*) from public.%I where school_id = $1', t) using other into n;
+          if n > 0 then found := found || format('%s can READ the other school''s %s', who.role, t); end if;
+        exception when insufficient_privilege then null;
+        end;
+      end if;
 
       begin
         execute format('update public.%I set school_id = school_id where school_id = $1', t) using other;
@@ -135,6 +159,9 @@ language sql as $$
   from pg_policies p
   where p.schemaname = 'public' and p.tablename = any (p_tables)
     and coalesce(p.qual, '') || coalesce(p.with_check, '') not like '%my_school_id()%'
+    -- Visitors' read rules on public website tables don't belong to a school; every
+    -- rule that lets anyone CHANGE anything still must.
+    and not (p.cmd = 'SELECT' and p.tablename = any (pg_temp.public_read_tables()))
 $$;
 
 -- 1. The matrix has real tables to check.

@@ -93,6 +93,66 @@ export default async function globalSetup() {
   }
   process.env.E2E_PEOPLE = JSON.stringify(people);
 
+  // Website content for the north test school (text only, no photos), fresh every run.
+  const { data: north } = await admin.rpc("school_public", { p_subdomain: TEST_SCHOOLS.north.subdomain });
+  const northId = (north as { id: string }[])[0].id;
+  const { data: south } = await admin.rpc("school_public", { p_subdomain: TEST_SCHOOLS.south.subdomain });
+  const southId = (south as { id: string }[])[0].id;
+  const must = (r: { error: unknown }, what: string) => {
+    if (r.error) throw new Error(`Test website ${what}: ${JSON.stringify(r.error)}`);
+  };
+  must(
+    await admin.from("website_settings").upsert({
+      school_id: northId,
+      motto: "Test motto for North",
+      welcome: "A test school for the browser tests.",
+      address: "1 Test Road, Lagos",
+      phone: "+2348000000103",
+      email: "office@e2e-north.wardwise.test",
+      office_hours: "Monday to Friday, 8:00 am to 4:00 pm",
+      prints: [],
+      day: [
+        { time: "7:30", label: "Arrive", title: "Through the gate", text: "Students tap in at the gate.", path: null },
+        { time: "3:30", label: "Home", title: "Off home", text: "Students tap out at home time.", path: null },
+      ],
+      houses: [
+        { name: "Green House", value: "Growth", colour: "brand", points: 10 },
+        { name: "Gold House", value: "Courage", colour: "gold", points: 12 },
+      ],
+      life: [{ tab: "Academics", title: "Strong foundations", text: "Careful teaching every day.", facts: ["Small classes"], path: null }],
+      quotes: [{ text: "A test quote from a parent of a student.", who: "Test parent" }],
+    }),
+    "details",
+  );
+  must(
+    await admin.from("website_page").upsert([
+      { school_id: northId, page: "about", body: "North began as a test school.\n\n## Our values\n- Kindness\n- Effort" },
+      { school_id: northId, page: "admissions", body: "## How to apply\n1. Get a form\n2. Return it" },
+    ]),
+    "pages",
+  );
+  must(await admin.from("news_post").delete().in("school_id", [northId, southId]).like("title", "Setup:%"), "old news");
+  must(
+    await admin.from("news_post").insert([
+      {
+        school_id: northId,
+        title: "Setup: welcome back",
+        body: "Lessons start at 8:00 am.",
+        status: "published",
+        published_at: new Date().toISOString(),
+      },
+      // Published news from another school: North's editor must never list it.
+      {
+        school_id: southId,
+        title: "Setup: South open day",
+        body: "Visit us on Saturday.",
+        status: "published",
+        published_at: new Date().toISOString(),
+      },
+    ]),
+    "news",
+  );
+
   // The dev server builds each page the first time it is opened, which can take
   // 20 seconds on a busy laptop. Open every page once now, so tests measure the app,
   // not the build. (CI tests the production build, where pages are ready in advance.)
@@ -106,7 +166,12 @@ export default async function globalSetup() {
       "http://console.localhost:3100/schools/new",
       "http://console.localhost:3100/schools/00000000-0000-0000-0000-000000000000",
       "http://console.localhost:3100/log",
-      ...["/sign-in", "/forgot-password", "/change-password", "/home", "/people", "/people/new", "/audit"].map(
+      ...[
+        "/sign-in", "/forgot-password", "/change-password", "/home", "/people", "/people/new", "/audit",
+        "/about", "/admissions", "/news", "/gallery", "/contact",
+        "/website", "/website/details", "/website/section/houses", "/website/pages/about",
+        "/website/news", "/website/news/new", "/website/gallery",
+      ].map(
         (p) => school + p,
       ),
       `${school}/people/00000000-0000-0000-0000-000000000000`,

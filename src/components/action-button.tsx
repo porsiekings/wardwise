@@ -1,10 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
-import { useGoTo } from "./use-go-to";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { errorClass } from "@/components/ui";
 
-/** A one-button form for actions with no fields, such as Sign out or Disable school. */
+/**
+ * A button for actions with no fields, such as Sign out or Delete this post.
+ * It moves the browser itself once the action answers, so the move still happens when
+ * the current page no longer exists afterwards (for example, after deleting a post).
+ */
 export function ActionButton({
   action,
   label,
@@ -16,19 +20,29 @@ export function ActionButton({
   pendingLabel: string;
   className: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
-  useGoTo(state);
+  const router = useRouter();
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+
+  function run() {
+    setError(undefined);
+    startTransition(async () => {
+      const result = await action();
+      if (result.error) setError(result.error);
+      else if (result.goTo) router.push(result.goTo);
+    });
+  }
 
   return (
-    <form action={formAction}>
-      <button type="submit" disabled={pending} className={className}>
+    <div>
+      <button type="button" disabled={pending} className={className} onClick={run}>
         {pending ? pendingLabel : label}
       </button>
-      {state.error && (
+      {error && (
         <p role="alert" className={errorClass}>
-          {state.error}
+          {error}
         </p>
       )}
-    </form>
+    </div>
   );
 }

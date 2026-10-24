@@ -54,7 +54,7 @@ It grows into student records, attendance, portals, academics and fees, followin
 8. **Design quality standard** (DECISIONS.md, 23 October 2026). Every screen must be beautiful, seamless and responsive:
    - Looks intentional at 360, 768, 1024 and 1440px+, portrait and landscape: no sideways scroll, cut-off or overlap.
    - Works with touch, mouse and keyboard, with a visible focus outline. Meets WCAG 2.2 AA.
-   - Lighthouse 90+ (Performance, Accessibility, Best Practices, mobile) for the public homepage and gate screen. Images optimised, fonts self-hosted.
+   - Lighthouse 90+ (Performance, Accessibility, Best Practices, mobile) for the public homepage and gate screen. Images optimised, fonts self-hosted. Exception until Stage 10: a homepage full of photos needs Performance 80+ (DECISIONS, 24 October 2026).
    - Designed loading, empty and error states in plain English. Subtle transitions that respect "reduce motion". No layout jumps.
    - Distinctive, following DESIGN.md, with the school's brand colour as the hero. The public homepage feels custom-made, not a template.
    - Automated checks prove the first four points in every stage, and screenshots at three sizes come before each approval.
@@ -83,7 +83,7 @@ It grows into student records, attendance, portals, academics and fees, followin
 | 7 | Parent notifications (sandbox WhatsApp, SMS fallback, templates, delivery tracking) |
 | 8 | Attendance and reports (Excel and PDF) |
 | 9 | Admin Today dashboard and per-school settings |
-| 10 | MVP hardening: every PRD acceptance test, 100 students in 10 minutes, online demo |
+| 10 | MVP hardening: every PRD acceptance test, 100 students in 10 minutes, online demo, homepage with photos at Lighthouse 90+ |
 | 11 | Samdeb pilot (after legal check and written consent) |
 | Later | SaaS billing and school sign-up; parent, student and teacher portals; academics; progress and messaging (PRD 6.17); fees; security review; device QA; deployment runbook |
 

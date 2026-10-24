@@ -75,6 +75,32 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Password reset by text message: Stage 7.
     - Two-step verification for proprietors and admins: Stage 10.
     - Automatic sign-out on shared gate phones: Stage 6.
+- **24 October 2026, Stage 3 (school websites):**
+  - **The look ("Version 4", chosen by the owner).** It mixes the earlier design versions:
+    - The scrapbook style: Unbounded headings, Caveat handwriting notes, chunky outlined buttons and house colours.
+    - Photo prints in the hero that visitors can flick through.
+    - "A day at the school", house cheering, "Life at the school" tabs, parents' words, and a gallery where a photo can be tapped to enlarge it.
+    - The school's brand colour leads, with gold, blue and red as supporting colours, so pages are not "all green".
+  - **Safety is on every school's homepage.** The section "Know your ward is safe" shows Wardwise's main promise: a card is scanned at the gate and the parent gets a message. It is a small moving scene that pauses when "reduce motion" is on. It can't be switched off.
+  - **"Free"** in the owner's brief was read as lively and open, **not** free of charge. Pricing is not decided here.
+  - **Who edits:** only the proprietor and school admins edit the website, including news. Teachers don't (confirmed by the owner).
+  - **Photos of students (option a):** a photo can only be uploaded after the admin ticks "I have permission to publish this photo". Each upload is recorded in the audit log with that confirmation.
+    - Photos are shrunk in the browser, limited to 3 MB, and must be JPEG, PNG or WebP.
+    - Each school can only add or remove photos in its own storage folder.
+    - Every news or gallery photo needs a short description for people who can't see it.
+  - **Text formatting** is simple and safe: paragraphs, headings, bold, bullet and numbered lists, and links (web, email and phone only). Anything typed that looks like code shows as plain text.
+  - **Houses** have a name, a colour from a fixed readable set (brand, gold, blue, red, green, purple, orange, black) and points. Up to 4 houses. A visitor's cheer only adds points on their own screen.
+  - **Public pages show only website content.** They never read student, guardian or attendance data. Drafts and anything from a switched-off school are hidden.
+  - **Online admissions is deferred.** Paying for a form, registering a child and uploading a passport photo come later, as the PRD says: online forms in Phase 5 (FR-17.16) and payments in Phase 4 (FR-12.3). The Admissions page is information only for now.
+  - **Stock photos:** free Unsplash photos are used only in design previews and in local demo content (`npm run demo:website`, laptop only, never online). They will be replaced by the school's own photos.
+  - **Speed check with photos:** GitHub fills Samdeb's demo website with drawn test photos (nothing downloaded) before the speed check, so it measures a homepage full of real-sized photos.
+    - Photos are served as AVIF where the browser supports it (about a third smaller), and hidden hero prints load after the page.
+  - **Speed target for homepages full of photos (owner's decision, 24 October 2026):** a school homepage with photos needs Lighthouse Performance **80+ for now**, rising to **90+ in Stage 10** (MVP hardening). This changes point 4 of the design quality standard for that page only.
+    - The main page, a school homepage without photos, and the gate screen (Stage 6) stay at **90+**.
+    - Accessibility and Best Practices stay at 90+ everywhere.
+    - Why: the homepage shows its first photo in about half a second, but Lighthouse's simulated slow phone counts all the app's built-in code as delaying that photo. Reaching 90 needs the moving parts rebuilt with much less code, planned for Stage 10.
+  - **Samdeb's real details:** the school has its logo, motto and times. Invented demo content stays until the owner shares them before the pilot.
+  - **No contact form** yet. Visitors call, email or WhatsApp the school, so no visitor data is collected.
 
 ## Completed work (reference)
 

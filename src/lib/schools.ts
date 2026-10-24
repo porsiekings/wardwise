@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/server";
 
 export type PublicSchool = {
+  id: string;
   name: string;
   short_name: string;
   subdomain: string;

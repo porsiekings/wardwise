@@ -60,3 +60,10 @@ supabase/.branches
 
 # local-only notes, such as demo account passwords
 *.local.md
+
+# homepage design previews (stock photos, not for the live site)
+/design-options/
+/public/design-options/
+
+# personal Claude Code settings (launch.json is shared)
+.claude/settings.local.json

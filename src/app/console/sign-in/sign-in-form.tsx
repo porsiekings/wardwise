@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { signIn, type FormState } from "../actions";
-import { useGoTo } from "../use-go-to";
+import { useGoTo } from "@/components/use-go-to";
 import { errorClass, inputClass, labelClass, primaryButtonClass } from "@/components/ui";
 
 export function SignInForm() {

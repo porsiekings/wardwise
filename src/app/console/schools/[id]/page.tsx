@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
 import { cardClass, fadeInClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
-import { ActionButton } from "../../action-button";
+import { ActionButton } from "@/components/action-button";
 import { setSchoolStatus, updateSchool } from "../../actions";
 import { handleRefusal, ownerClient, type ConsoleSchool } from "../../owner";
 import { SchoolForm } from "../../school-form";
+import { ProprietorSection } from "./proprietor";
 
 const savedMessages: Record<string, string> = {
   added: "School added.",
@@ -88,6 +89,10 @@ async function EditSchool({
           address: school.address ?? "",
         }}
       />
+
+      <Suspense fallback={<Bone className="mt-8 h-64 w-full rounded-[12px]" />}>
+        <ProprietorSection schoolId={school.id} schoolName={school.name} />
+      </Suspense>
 
       <section className={`${cardClass} mt-8`}>
         <h2 className="text-heading font-bold">{disabled ? "Enable school" : "Disable school"}</h2>

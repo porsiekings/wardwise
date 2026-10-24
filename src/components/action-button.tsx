@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import type { FormState } from "./actions";
 import { useGoTo } from "./use-go-to";
 import { errorClass } from "@/components/ui";
 
@@ -12,12 +11,12 @@ export function ActionButton({
   pendingLabel,
   className,
 }: {
-  action: () => Promise<FormState>;
+  action: () => Promise<{ error?: string; goTo?: string }>;
   label: string;
   pendingLabel: string;
   className: string;
 }) {
-  const [state, formAction, pending] = useActionState<FormState>(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
   useGoTo(state);
 
   return (

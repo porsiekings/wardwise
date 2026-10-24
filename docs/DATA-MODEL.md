@@ -2,7 +2,7 @@
 
 This is the database design for many schools on one platform (PRD v1.2). It adapts `docs/reference/schema-single-school.sql`, which was written for one school per database.
 
-**Status:** Stage 1 builds only the **platform** part (section 1). Each school table in section 3 is built in the stage listed next to it, following these rules. Change this file when a stage changes the design.
+**Status:** Stage 1 built the **platform** part (section 1). Stage 2 built `school_member`, `audit_log` and the "who is asking?" helpers (section 2). Each other school table in section 3 is built in the stage listed next to it, following these rules. Change this file when a stage changes the design.
 
 ## The rules every table follows
 
@@ -33,7 +33,9 @@ This is the database design for many schools on one platform (PRD v1.2). It adap
 
 **Later:** when the owner console needs to look inside a school's data (support), it will do so only through `console_*` functions that write a log row for every view. Schools are told about this in writing (DECISIONS v1.2 item 4).
 
-## 2. Who is asking? (Stage 2)
+## 2. Who is asking? (built in Stage 2)
+
+As built (`supabase/migrations/20261024090000_accounts.sql`), in short:
 
 ```sql
 create table school_member (
@@ -49,10 +51,15 @@ create table school_member (
 );
 
 -- security definer, search_path = '':
-my_school_id()  -- school_id of the signed-in, active member; null otherwise
-my_role()       -- their role
-is_admin()      -- my_role() in ('proprietor', 'school_admin')
+my_school_id()     -- school_id of the signed-in, active member; null otherwise
+my_role()          -- their role
+is_school_admin()  -- my_role() in ('proprietor', 'school_admin')
+can_manage_role()  -- proprietor: admins and staff; school admin: staff (parents and students from Stage 4)
 ```
+
+- **One active proprietor per school** (a unique index), set only by `console_set_proprietor`.
+- **Changes to people only through checked functions** (`people_add`, `people_set_role`, `people_set_status`, `people_prepare_temporary_password`). Each checks the actor and target are at the same school, writes an audit row, and refuses changes to your own account.
+- **Separation matrix** (`supabase/tests/02_separation_matrix.test.sql`): for every school table, found automatically, and every role plus "not signed in", proves nobody can read, change, delete or move the other school's rows. New tables must add test rows there, or the test fails.
 
 Role names follow the PRD's six roles. "Super admin" becomes **proprietor**, one per school (DECISIONS v1.2 item 5). The platform owner is **not** a school member.
 
@@ -62,8 +69,8 @@ Changes from the one-school reference are in **bold**.
 
 | Table | Stage | Notes |
 | --- | --- | --- |
-| `school_member` | 2 | See above. **Replaces `app_user`.** |
-| `audit_log` | 2 | Per school, add-only. **Has `school_id`.** Records sensitive actions and every view of sensitive records (CLAUDE.md rule 4). |
+| `school_member` | 2 (built) | See above. **Replaces `app_user`.** |
+| `audit_log` | 2 (built) | Per school, add-only. **Has `school_id`.** Records sensitive actions and every view of sensitive records (CLAUDE.md rule 4). |
 | `academic_year`, `term`, `non_school_day` | 4 | **`unique (school_id, day)`** for non-school days. |
 | `class` | 4 | **`unique (school_id, academic_year_id, level, arm)`**. Class teacher links via `(school_id, class_teacher_id)` → `school_member`. |
 | `student` | 4 | **`unique (school_id, admission_no)`**, since admission numbers only need to be unique within a school. Archived, never deleted. |

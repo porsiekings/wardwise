@@ -8,7 +8,7 @@ import {
   secondaryButtonClass,
   textButtonClass,
 } from "@/components/ui";
-import { ActionButton } from "./action-button";
+import { ActionButton } from "@/components/action-button";
 import { signOut } from "./actions";
 import { handleRefusal, ownerClient, type ConsoleSchool } from "./owner";
 

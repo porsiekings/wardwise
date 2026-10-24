@@ -1,0 +1,45 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+import { phoneSignInEmail } from "@/lib/login-id";
+import { temporaryPassword } from "@/lib/passwords";
+
+// Uses the server's secret key, which can create and switch off sign-in accounts.
+// "server-only" makes the build fail if this file is ever pulled into browser code.
+// It never decides who may do what: the database functions check that first.
+function adminClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/** Creates a sign-in account with a temporary password. Email or (Nigerian) phone. */
+export async function createSignInAccount(contact: { email?: string; phone?: string }) {
+  const password = temporaryPassword();
+  const { data, error } = await adminClient().auth.admin.createUser({
+    email: contact.email ?? phoneSignInEmail(contact.phone!),
+    email_confirm: true,
+    ...(contact.phone ? { phone: contact.phone, phone_confirm: true } : {}),
+    password,
+  });
+  if (error || !data.user) {
+    const taken = error?.code === "email_exists" || error?.code === "phone_exists";
+    return { error: taken ? "taken" : "failed" } as const;
+  }
+  return { userId: data.user.id, temporaryPassword: password } as const;
+}
+
+/** Removes an account that was created but could not be attached to a school. */
+export async function removeUnusedAccount(userId: string) {
+  await adminClient().auth.admin.deleteUser(userId);
+}
+
+export async function setTemporaryPassword(userId: string) {
+  const password = temporaryPassword();
+  const { error } = await adminClient().auth.admin.updateUserById(userId, { password });
+  return error ? null : password;
+}
+
+/** Switching off also blocks the sign-in account, so no new sessions can start. */
+export async function setSignInBlocked(userId: string, blocked: boolean) {
+  await adminClient().auth.admin.updateUserById(userId, { ban_duration: blocked ? "876000h" : "none" });
+}

@@ -57,3 +57,6 @@ supabase/.branches
 # design screenshots (npm run screenshots)
 /screenshots/
 /lighthouse/
+
+# local-only notes, such as demo account passwords
+*.local.md

@@ -29,8 +29,4 @@ export type ConsoleSchool = {
   created_at: string;
 };
 
-export const lagosTime = new Intl.DateTimeFormat("en-NG", {
-  timeZone: "Africa/Lagos",
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+export { lagosTime } from "@/lib/time";

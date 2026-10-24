@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "./actions";
-import { useGoTo } from "./use-go-to";
+import { useGoTo } from "@/components/use-go-to";
 import { normaliseHex } from "@/lib/colours";
 import { errorClass, hintClass, inputClass, labelClass, primaryButtonClass } from "@/components/ui";
 

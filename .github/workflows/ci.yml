@@ -26,9 +26,10 @@ jobs:
       - name: Install test browser
         run: npx playwright install --with-deps chromium
 
-      # Database, sign-in (gotrue) and the API (kong, postgrest); the rest is not needed for tests.
+      # Database, sign-in (gotrue), the API (kong, postgrest) and the test mailbox (mailpit,
+      # for password-reset emails); the rest is not needed for tests.
       - name: Start local database
-        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: npx supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Pass the local database settings to the app
         run: |

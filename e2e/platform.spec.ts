@@ -23,11 +23,22 @@ test.describe("school web addresses", () => {
   });
 
   test("the console cannot be opened from a school's address or the main address", async ({ page }) => {
-    for (const url of [at(`samdeb.${ROOT}`, "/sign-in"), at(ROOT, "/console/sign-in"), at(ROOT, "/s/samdeb")]) {
+    // Internal folders and the console's own paths are "not found" everywhere but the console's address.
+    for (const url of [
+      at(ROOT, "/console/sign-in"),
+      at(ROOT, "/s/samdeb"),
+      at(`samdeb.${ROOT}`, "/console/sign-in"),
+      at(`samdeb.${ROOT}`, "/schools/new"),
+      at(`samdeb.${ROOT}`, "/log"),
+    ]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { name: /not found/ })).toBeVisible();
       await expect(page.getByLabel("Password")).toHaveCount(0);
     }
+    // A school's /sign-in is that school's own staff sign-in, never the owner console's.
+    await page.goto(at(`samdeb.${ROOT}`, "/sign-in"));
+    await expect(page.getByText("For Samdeb staff.")).toBeVisible();
+    await expect(page.getByText("For the Wardwise platform owner only.")).toHaveCount(0);
   });
 });
 

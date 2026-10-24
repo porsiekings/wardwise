@@ -4,7 +4,7 @@
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { at, CONSOLE, ROOT, signInAsOwner } from "./helpers";
+import { at, CONSOLE, person, ROOT, schoolHost, signInAsOwner, signInAtSchool } from "./helpers";
 
 const SIZES = [
   { name: "phone", width: 360, height: 740 },
@@ -17,30 +17,54 @@ const SIZES = [
 const SCREENSHOT_SIZES = new Set(["phone", "tablet", "laptop"]);
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-type Screen = { name: string; path: (ctx: { schoolId: string }) => string; host: string; owner?: boolean };
+type SignedInAs = "owner" | "admin" | "teacher";
+type Context = { schoolId: string; teacherId: string };
+type Screen = { name: string; path: (ctx: Context) => string; host: string; as?: SignedInAs };
+const NORTH = schoolHost("north");
 
 const SCREENS: Screen[] = [
   { name: "home", host: ROOT, path: () => "/" },
   { name: "school-samdeb", host: `samdeb.${ROOT}`, path: () => "/" },
   { name: "school-not-found", host: `nope.${ROOT}`, path: () => "/" },
   { name: "console-sign-in", host: CONSOLE, path: () => "/sign-in" },
-  { name: "console-schools", host: CONSOLE, path: () => "/", owner: true },
-  { name: "console-add-school", host: CONSOLE, path: () => "/schools/new", owner: true },
-  { name: "console-edit-school", host: CONSOLE, path: ({ schoolId }) => `/schools/${schoolId}`, owner: true },
-  { name: "console-log", host: CONSOLE, path: () => "/log", owner: true },
+  { name: "console-schools", host: CONSOLE, path: () => "/", as: "owner" },
+  { name: "console-add-school", host: CONSOLE, path: () => "/schools/new", as: "owner" },
+  { name: "console-edit-school", host: CONSOLE, path: ({ schoolId }) => `/schools/${schoolId}`, as: "owner" },
+  { name: "console-log", host: CONSOLE, path: () => "/log", as: "owner" },
+  // Stage 2: each school's own sign-in and staff pages.
+  { name: "school-sign-in", host: NORTH, path: () => "/sign-in" },
+  { name: "school-forgot-password", host: NORTH, path: () => "/forgot-password" },
+  { name: "school-change-password", host: NORTH, path: () => "/change-password", as: "teacher" },
+  { name: "school-home-teacher", host: NORTH, path: () => "/home", as: "teacher" },
+  { name: "school-home-admin", host: NORTH, path: () => "/home", as: "admin" },
+  { name: "school-people", host: NORTH, path: () => "/people", as: "admin" },
+  { name: "school-add-person", host: NORTH, path: () => "/people/new", as: "admin" },
+  { name: "school-person", host: NORTH, path: ({ teacherId }) => `/people/${teacherId}`, as: "admin" },
+  { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
 ];
 
-let ownerState: BrowserContextOptions["storageState"];
-let schoolId = "";
+const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};
+const ids: Context = { schoolId: "", teacherId: "" };
 
 test.beforeAll(async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await signInAsOwner(page);
-  const href = await page.getByRole("link", { name: /Samdeb School/ }).getAttribute("href");
-  schoolId = href!.split("/").pop()!;
-  ownerState = await context.storageState();
-  await context.close();
+  for (const as of ["owner", "admin", "teacher"] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    if (as === "owner") {
+      await signInAsOwner(page);
+      const href = await page.getByRole("link", { name: /Samdeb School/ }).getAttribute("href");
+      ids.schoolId = href!.split("/").pop()!;
+    } else {
+      await signInAtSchool(page, person("north", as));
+      if (as === "admin") {
+        await page.goto(at(NORTH, "/people"));
+        const href = await page.getByRole("link", { name: /Tayo Teacher/ }).getAttribute("href");
+        ids.teacherId = href!.split("/").pop()!;
+      }
+    }
+    signedIn[as] = await context.storageState();
+    await context.close();
+  }
 });
 
 async function open(browser: Browser, screen: Screen, size: (typeof SIZES)[number]) {
@@ -49,10 +73,12 @@ async function open(browser: Browser, screen: Screen, size: (typeof SIZES)[numbe
     viewport: { width: size.width, height: size.height },
     isMobile: touch,
     hasTouch: touch,
-    storageState: screen.owner ? ownerState : undefined,
+    storageState: screen.as ? signedIn[screen.as] : undefined,
   });
   const page = await context.newPage();
-  await page.goto(at(screen.host, screen.path({ schoolId })));
+  await page.goto(at(screen.host, screen.path(ids)));
+  // A signed-in screen must not have bounced to a sign-in page.
+  if (screen.as) await expect(page).toHaveURL(at(screen.host, screen.path(ids)));
   // Wait until loading placeholders have been replaced by real content.
   await expect(page.locator('[role="status"][aria-live="polite"]')).toHaveCount(0);
   await page.waitForLoadState("load");
@@ -101,7 +127,9 @@ async function layoutProblems(page: Page) {
     for (const el of items) {
       if (!el.matches("button, input, select, textarea, a")) continue;
       if (el.matches("a") && getComputedStyle(el).display === "inline") continue;
-      const h = el.getBoundingClientRect().height;
+      // A tick box or radio's target is its whole label when the label wraps it.
+      const target = el.matches("input[type=radio], input[type=checkbox]") ? (el.closest("label") ?? el) : el;
+      const h = target.getBoundingClientRect().height;
       if (h < 47.5) problems.push(`${describe(el)} is only ${Math.round(h)}px tall`);
     }
     return problems;
@@ -159,7 +187,7 @@ for (const screen of SCREENS) {
 }
 
 test("reduce motion switches animations off", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce", storageState: ownerState });
+  const context = await browser.newContext({ reducedMotion: "reduce", storageState: signedIn.owner });
   const page = await context.newPage();
   await page.goto(at(CONSOLE, "/"));
   await expect(page.getByRole("heading", { name: "Schools" })).toBeVisible();

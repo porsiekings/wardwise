@@ -1,0 +1,5 @@
+# Use one line-ending style everywhere, so files look the same on Windows and on GitHub.
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.ico binary

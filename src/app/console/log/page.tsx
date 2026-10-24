@@ -17,6 +17,7 @@ const actionNames: Record<string, string> = {
   school_updated: "Changed a school's details",
   school_disabled: "Disabled a school",
   school_enabled: "Enabled a school",
+  proprietor_set: "Set a school's proprietor",
 };
 
 export default function LogPage() {

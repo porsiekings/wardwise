@@ -51,6 +51,30 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   5. **Seamless.** Every screen has a designed loading state, empty state and error state in plain English. Transitions are smooth and subtle, and switch off when "reduce motion" is on. Nothing jumps around while loading.
   6. **Beautiful and distinctive.** Follow `docs/DESIGN.md`. Samdeb green is the hero. The public homepage must feel like a premium, custom-designed school website, not a template.
   7. **Proof every stage.** Automated checks cover points 1 to 4. At the end of each stage, the owner sees screenshots of the new screens at phone, tablet and laptop sizes before approving.
+- **23 October 2026, Stage 2 (accounts):**
+  - **Signing in.** Staff sign in at their own school's address with an **email address or a Nigerian phone number**, plus a password.
+    - Text messages stay off until Stage 7 (CLAUDE.md rule 5). Until then, a phone number signs in through a private sign-in name (`2348031234567@phone.wardwise.invalid`) that can never receive email.
+  - **Public sign-up is off.** Accounts are created only from the owner console (proprietors) or by a school's proprietor and school admins.
+  - **Passwords** must be at least 10 characters, with letters and numbers.
+    - New accounts get a temporary password made by Wardwise. It's shown once, to be passed on privately, and the person must choose their own at first sign-in.
+    - Anyone with an email address can reset by email. People who sign in with a phone number ask an admin for a new temporary password until SMS arrives (Stage 7).
+  - **Who manages whom:**
+    - The **proprietor** manages school admins, teachers and gate officers.
+    - **School admins** manage teachers and gate officers.
+    - Nobody can change their own role or switch off their own account.
+    - The proprietor is set or replaced **only from the owner console**, and the previous proprietor is switched off at once.
+  - **One school per account, for ever.** Someone who works at two schools gets two accounts.
+    - A sign-in works only at that school's address, not at another school's or the console.
+    - An account from another school sees the **same message as a wrong password**, so nobody can learn which school an email or phone number belongs to.
+  - **Switching an account off** works instantly (every access rule checks it) and also blocks the sign-in account. Nothing is deleted.
+  - **Each school's audit log** records sign-ins, password changes, accounts added, role changes, switch-offs and temporary passwords.
+    - Anything the platform owner does or views at a school (setting or viewing the proprietor) is recorded there too, marked "by the Wardwise platform owner".
+    - Nobody can change or delete it.
+  - **Moved to later stages:**
+    - Parent and student accounts: Stage 4, linked to student and guardian records.
+    - Password reset by text message: Stage 7.
+    - Two-step verification for proprietors and admins: Stage 10.
+    - Automatic sign-out on shared gate phones: Stage 6.
 
 ## Completed work (reference)
 

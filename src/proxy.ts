@@ -24,11 +24,17 @@ export async function proxy(request: NextRequest) {
   }
   if (site.kind === "school") {
     url.pathname = `/s/${site.subdomain}${path === "/" ? "" : path}`;
-    return NextResponse.rewrite(url);
+    // The public homepage needs no sign-in, so it skips the session work and stays fast.
+    return path === "/" ? NextResponse.rewrite(url) : rewriteWithFreshSession(request, url);
   }
 
-  // Console: also keep the owner's sign-in fresh.
   url.pathname = `/console${path === "/" ? "" : path}`;
+  return rewriteWithFreshSession(request, url);
+}
+
+// Keeps the signed-in session fresh. Sessions are stored per web address, so a sign-in
+// at samdeb.wardwise.ng never works at echelon.wardwise.ng or the console.
+async function rewriteWithFreshSession(request: NextRequest, url: URL) {
   let response = NextResponse.rewrite(url, { request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

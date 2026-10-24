@@ -1,0 +1,183 @@
+-- CLAUDE.md rule 2: automated proof that one school never sees or changes another
+-- school's data, for EVERY school table and EVERY role (plus "not signed in").
+--
+-- Tables are found automatically, so each new table is covered the moment it exists.
+-- Each new table must also get test rows below ("fixtures"); test 2 fails until it does,
+-- so no table can slip through untested.
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(8);
+
+-- ---------- Two test schools, each with one person in every role ----------
+
+insert into platform.schools (id, name, short_name, subdomain, brand_color, tint_color) values
+  ('00000000-0000-0000-0000-0000000000aa', 'Matrix School A', 'Matrix A', 'matrix-a', '#065F46', '#ECFDF5'),
+  ('00000000-0000-0000-0000-0000000000bb', 'Matrix School B', 'Matrix B', 'matrix-b', '#0A3D8F', '#EAF1FC');
+
+insert into auth.users (id, email, aud, role)
+select gen_random_uuid(), format('matrix-%s-%s@wardwise.test', s.tag, r.role), 'authenticated', 'authenticated'
+from (values ('a'), ('b')) s(tag)
+cross join unnest(enum_range(null::public.school_role)) r(role);
+
+insert into public.school_member (school_id, user_id, full_name, email, role, must_change_password)
+select case when u.email like 'matrix-a-%' then '00000000-0000-0000-0000-0000000000aa'::uuid
+            else '00000000-0000-0000-0000-0000000000bb'::uuid end,
+       u.id,
+       initcap(replace(split_part(u.email, '@', 1), '-', ' ')),
+       u.email,
+       substring(split_part(u.email, '@', 1) from 10)::public.school_role,
+       false
+from auth.users u where u.email like 'matrix-%@wardwise.test';
+
+-- ---------- Fixtures: at least one row per school in every school table ----------
+-- (school_member rows exist above.) Add a line here for each new table.
+insert into public.audit_log (school_id, action) values
+  ('00000000-0000-0000-0000-0000000000aa', 'fixture'),
+  ('00000000-0000-0000-0000-0000000000bb', 'fixture');
+
+-- ---------- The matrix ----------
+
+create function pg_temp.school_tables() returns text[]
+language sql as $$
+  select coalesce(array_agg(c.relname::text order by c.relname), '{}')
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  join pg_attribute a on a.attrelid = c.oid and a.attname = 'school_id' and not a.attisdropped
+  where n.nspname = 'public' and c.relkind in ('r', 'p')
+$$;
+
+create function pg_temp.tables_missing_fixtures(p_tables text[]) returns text[]
+language plpgsql as $$
+declare
+  t text;
+  n int;
+  missing text[] := '{}';
+begin
+  foreach t in array p_tables loop
+    execute format('select count(distinct school_id) from public.%I where school_id = any ($1)', t)
+      using array['00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb']::uuid[]
+      into n;
+    if n < 2 then missing := missing || t; end if;
+  end loop;
+  return missing;
+end $$;
+
+-- Tries every forbidden thing as every person; returns every one that worked (a leak).
+create function pg_temp.leaks(p_tables text[]) returns text[]
+language plpgsql as $$
+declare
+  a constant uuid := '00000000-0000-0000-0000-0000000000aa';
+  b constant uuid := '00000000-0000-0000-0000-0000000000bb';
+  who record;
+  t text;
+  n bigint;
+  mine uuid;
+  other uuid;
+  found text[] := '{}';
+begin
+  for who in
+    select m.user_id, m.school_id, m.role::text as role from public.school_member m where m.school_id in (a, b)
+    union all select null, a, 'not signed in'
+    union all select null, b, 'not signed in'
+  loop
+    mine := who.school_id;
+    other := case when mine = a then b else a end;
+
+    execute 'reset role';
+    if who.user_id is null then
+      perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+      execute 'set local role anon';
+    else
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', who.user_id, 'role', 'authenticated')::text, true);
+      execute 'set local role authenticated';
+    end if;
+
+    foreach t in array p_tables loop
+      begin
+        execute format('select count(*) from public.%I where school_id = $1', t) using other into n;
+        if n > 0 then found := found || format('%s can READ the other school''s %s', who.role, t); end if;
+      exception when insufficient_privilege then null;
+      end;
+
+      begin
+        execute format('update public.%I set school_id = school_id where school_id = $1', t) using other;
+        get diagnostics n = row_count;
+        if n > 0 then found := found || format('%s can CHANGE the other school''s %s', who.role, t); end if;
+      exception when insufficient_privilege or restrict_violation then null;
+      end;
+
+      begin
+        execute format('delete from public.%I where school_id = $1', t) using other;
+        get diagnostics n = row_count;
+        if n > 0 then found := found || format('%s can DELETE the other school''s %s', who.role, t); end if;
+      exception when insufficient_privilege or restrict_violation then null;
+      end;
+
+      begin
+        execute format('update public.%I set school_id = $1 where school_id = $2', t) using other, mine;
+        get diagnostics n = row_count;
+        if n > 0 then found := found || format('%s can MOVE rows of %s into the other school', who.role, t); end if;
+      exception when insufficient_privilege or restrict_violation or unique_violation then null;
+      end;
+    end loop;
+  end loop;
+  execute 'reset role';
+  return found;
+end $$;
+
+-- Access rules that don't check the school (a rule must mention my_school_id()).
+create function pg_temp.rules_without_school_check(p_tables text[]) returns text[]
+language sql as $$
+  select coalesce(array_agg(format('%s: %s', p.tablename, p.policyname) order by 1), '{}')
+  from pg_policies p
+  where p.schemaname = 'public' and p.tablename = any (p_tables)
+    and coalesce(p.qual, '') || coalesce(p.with_check, '') not like '%my_school_id()%'
+$$;
+
+-- 1. The matrix has real tables to check.
+select ok(array_length(pg_temp.school_tables(), 1) >= 2, 'School tables were found to check');
+
+-- 2. Every school table has test rows for both schools (so nothing is checked against an empty table).
+select is(pg_temp.tables_missing_fixtures(pg_temp.school_tables()), '{}'::text[],
+  'Every school table has test rows for both schools (add fixtures above for new tables)');
+
+-- 3. Every role, both directions: nobody reads, changes, deletes or moves the other school's rows.
+select is(pg_temp.leaks(pg_temp.school_tables()), '{}'::text[],
+  'No role at either school can read, change, delete or move the other school''s rows');
+
+-- 4. Every access rule checks the school (this also covers adding rows).
+select is(pg_temp.rules_without_school_check(pg_temp.school_tables()), '{}'::text[],
+  'Every access rule on a school table checks the person''s school');
+
+-- 5. Each test person really is in place: 6 roles x 2 schools.
+select is((select count(*)::int from public.school_member
+           where school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb')),
+  12, 'One test person per role at each school');
+
+-- ---------- Self-test: a deliberately leaky table must be caught ----------
+create table public.matrix_selftest_leaky (school_id uuid not null, note text);
+alter table public.matrix_selftest_leaky enable row level security;
+create policy leaky_everything on public.matrix_selftest_leaky for all using (true) with check (true);
+grant all on public.matrix_selftest_leaky to anon, authenticated;
+insert into public.matrix_selftest_leaky values
+  ('00000000-0000-0000-0000-0000000000aa', 'a'), ('00000000-0000-0000-0000-0000000000bb', 'b');
+
+-- Run once: the leaky table really is read, changed, deleted and moved during the run.
+create temp table selftest_found as
+  select unnest(pg_temp.leaks(array['matrix_selftest_leaky'])) as leak;
+
+select ok((select count(*) from selftest_found) > 0,
+  'Self-test: the matrix catches a table that leaks between schools');
+select ok(
+  (select bool_or(leak like '%READ%') and bool_or(leak like '%CHANGE%') and bool_or(leak like '%DELETE%')
+   from selftest_found),
+  'Self-test: it reports reading, changing and deleting');
+select is(pg_temp.rules_without_school_check(array['matrix_selftest_leaky']),
+  array['matrix_selftest_leaky: leaky_everything'],
+  'Self-test: it catches an access rule that ignores the school');
+
+select * from finish();
+rollback;

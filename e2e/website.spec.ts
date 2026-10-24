@@ -124,6 +124,7 @@ test.describe("the website editor", () => {
     await editorTo(page, "/website/gallery");
     const PNG = await testPng(page);
     const picker = page.locator("input[type=file]");
+    await expect(picker).toBeEnabled();
     await picker.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByText("Tick the box to confirm you have permission to publish this photo.")).toBeVisible();
 

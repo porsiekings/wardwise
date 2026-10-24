@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { errorClass, hintClass, secondaryButtonClass } from "@/components/ui";
 import { uploadPhoto, type PhotoKind } from "./actions";
+
+const noChanges = () => () => {};
 
 const MAX_SIDE: Record<PhotoKind, number> = { logo: 512, prints: 1200, day: 1200, life: 1200, news: 1400, gallery: 1600 };
 
@@ -40,6 +42,9 @@ export function PhotoPicker({
   const [permission, setPermission] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // On slow phones the page shows before its code is running; a photo chosen then would be
+  // silently ignored. The button stays off until the picker is ready.
+  const ready = useSyncExternalStore(noChanges, () => true, () => false);
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -101,7 +106,7 @@ export function PhotoPicker({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
-            disabled={busy}
+            disabled={busy || !ready}
             onChange={(e) => pick(e.target.files?.[0])}
           />
           <span className={hintClass}>It&apos;s made smaller automatically before uploading.</span>

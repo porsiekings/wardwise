@@ -153,6 +153,59 @@ export default async function globalSetup() {
     "news",
   );
 
+  // Stage 4: North's school year, classes (Tayo Teacher leads JSS 1A), three students and a
+  // parent with a login. Two of the students are siblings with the same mother.
+  const { error: seeded } = await admin.rpc("platform_seed_students", {
+    p_subdomain: TEST_SCHOOLS.north.subdomain,
+    p_teacher_email: "teacher@e2e-north.wardwise.test",
+    p_rows: [
+      { admission_no: "NOR/0001", full_name: "Setup Tolu North", class: "JSS 1A", gender: "female",
+        p1_name: "Setup Mother North", p1_relationship: "mother", p1_phone: "0800 000 3001", consent: "yes" },
+      { admission_no: "NOR/0002", full_name: "Setup Femi North", class: "JSS 2A", gender: "male",
+        p1_name: "Setup Mother North", p1_relationship: "mother", p1_phone: "0800 000 3001", consent: "yes" },
+      { admission_no: "NOR/0003", full_name: "Setup Chidi North", class: "JSS 1B", gender: "male",
+        p1_name: "Setup Father Other", p1_relationship: "father", p1_phone: "0800 000 3002" },
+    ],
+  });
+  if (seeded) throw new Error(`Test students: ${seeded.message}`);
+  // Tests may change a student's status or details; put the setup students back each run.
+  must(
+    await admin.from("student").update({ status: "active" }).eq("school_id", northId).like("admission_no", "NOR/%"),
+    "students reset",
+  );
+  const { data: mother } = await admin.from("guardian").select("id").eq("school_id", northId).eq("phone", "+2348000003001").single();
+  const parentPhone = "+2348000003001";
+  const parentPassword = newPassword();
+  let parentUser = list.users.find((u) => u.email === `${parentPhone.slice(1)}@phone.wardwise.invalid`);
+  if (parentUser) {
+    await admin.auth.admin.updateUserById(parentUser.id, { password: parentPassword, ban_duration: "none" });
+  } else {
+    const created = await admin.auth.admin.createUser({
+      email: `${parentPhone.slice(1)}@phone.wardwise.invalid`,
+      email_confirm: true,
+      phone: parentPhone,
+      phone_confirm: true,
+      password: parentPassword,
+    });
+    if (created.error) throw created.error;
+    parentUser = created.data.user!;
+  }
+  const { error: linked } = await admin.rpc("platform_seed_family_login", {
+    p_subdomain: TEST_SCHOOLS.north.subdomain,
+    p_user_id: parentUser.id,
+    p_role: "parent",
+    p_record_id: mother!.id,
+    p_email: null,
+    p_phone: parentPhone,
+  });
+  if (linked) throw new Error(`Test parent login: ${linked.message}`);
+  process.env.E2E_PARENT = JSON.stringify({
+    name: "Setup Mother North",
+    login: "0800 000 3001",
+    password: parentPassword,
+    school: "north",
+  });
+
   // The dev server builds each page the first time it is opened, which can take
   // 20 seconds on a busy laptop. Open every page once now, so tests measure the app,
   // not the build. (CI tests the production build, where pages are ready in advance.)
@@ -171,6 +224,7 @@ export default async function globalSetup() {
         "/about", "/admissions", "/news", "/gallery", "/contact",
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
+        "/students", "/students/new", "/students/import", "/classes", "/my-class",
       ].map(
         (p) => school + p,
       ),

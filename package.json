@@ -18,7 +18,8 @@
     "test:speed": "node scripts/lighthouse.mjs",
     "screenshots": "playwright test --project=quality",
     "demo:accounts": "node --env-file=.env.local scripts/demo-accounts.mjs",
-    "demo:website": "node --env-file-if-exists=.env.local scripts/demo-website.mjs"
+    "demo:website": "node --env-file-if-exists=.env.local scripts/demo-website.mjs",
+    "demo:students": "node --env-file=.env.local scripts/demo-students.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -26,7 +27,9 @@
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "^0.0.1"
+    "read-excel-file": "9.3.12",
+    "server-only": "^0.0.1",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

@@ -16,7 +16,7 @@ export function SchoolShell({
 }: {
   school: PublicSchool;
   me?: Me;
-  current?: "home" | "people" | "website" | "audit";
+  current?: "home" | "students" | "classes" | "my-class" | "people" | "website" | "audit";
   children: React.ReactNode;
 }) {
   const brand = {
@@ -29,11 +29,14 @@ export function SchoolShell({
         { key: "home", href: "/home", label: "Home" },
         ...(isPeopleManager(me.role)
           ? [
+              { key: "students", href: "/students", label: "Students" },
+              { key: "classes", href: "/classes", label: "Classes" },
               { key: "people", href: "/people", label: "People" },
               { key: "website", href: "/website", label: "Website" },
               { key: "audit", href: "/audit", label: "Audit log" },
             ]
           : []),
+        ...(me.role === "teacher" ? [{ key: "my-class", href: "/my-class", label: "My class" }] : []),
       ]
     : [];
 

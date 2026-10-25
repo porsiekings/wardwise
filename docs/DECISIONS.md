@@ -101,6 +101,30 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Why: the homepage shows its first photo in about half a second, but Lighthouse's simulated slow phone counts all the app's built-in code as delaying that photo. Reaching 90 needs the moving parts rebuilt with much less code, planned for Stage 10.
   - **Samdeb's real details:** the school has its logo, motto and times. Invented demo content stays until the owner shares them before the pilot.
   - **No contact form** yet. Visitors call, email or WhatsApp the school, so no visitor data is collected.
+- **24 October 2026, Stage 4 (students, parents and import):**
+  - **Who sees students:**
+    - The proprietor and school admins see their whole school.
+    - A teacher sees only the students in the classes they lead, never parents' details.
+    - A parent sees only their own children. A student sees only themselves.
+    - Gate officers see nothing until their search arrives with the gate (Stage 6).
+  - **Every look at a full student or parent record is written in the audit log** (CLAUDE.md rule 4), including opening the edit form. Lists and searches show only names, classes and admission numbers.
+  - **Nothing is deleted** (FR-3.8). A student's status changes to graduated, withdrawn or transferred instead. A wrong parent link can be removed (logged); the parent's record stays.
+  - **One parent record per phone number at a school**, so brothers and sisters share one parent. Adding a parent with a phone already on file links the existing parent.
+  - **Consent (NDPA):** the admin records when and how each parent gave consent. Stage 7 will message only parents with consent recorded.
+  - **Spreadsheet import:**
+    - Excel (.xlsx) or CSV, up to 2,000 rows, one row per student with up to two parents.
+    - The database checks every row first and saves all rows or none.
+    - A matching admission number is reported, never overwritten.
+    - One summary line goes in the audit log.
+  - **Student photos are optional** and private, shown through 10-minute links only. Until the owner approves real photos in writing, demo data uses initials (rule 6).
+  - **Parent and student logins** are given from their record by the proprietor or an admin:
+    - A parent signs in with the phone number on their record. A student signs in with an email or phone the admin gives.
+    - For now they see only names and classes. The portals come in Phase 2.
+  - **Assumptions, confirmed by the owner's plan approval:**
+    - Holidays and non-school days move to Stage 8, where absence alerts use them.
+    - Class promotion (FR-3.7) and emergency contacts or pickup lists (FR-3.6) come later.
+    - Student logins are given one by one; logins for whole class levels (FR-9.2) come with the student portal.
+    - Gender is female or male.
 
 ## Completed work (reference)
 

@@ -32,6 +32,7 @@ School management for Nigerian secondary schools, starting with gate check-in an
 | `npm run owner:create` | Creates or updates your platform owner account (local database only) |
 | `npm run demo:accounts` | Creates invented staff for Samdeb and Echelon; their passwords go to `demo-accounts.local.md` (local only, never in Git) |
 | `npm run demo:website` | Fills Samdeb's and Echelon's websites with invented demo text, news and stock photos (local only, never online). Run it after `demo:accounts` |
+| `npm run demo:students` | Adds an invented school year, classes, 60 students and their parents to each demo school, plus one demo parent and one demo student login (in `demo-accounts.local.md`). Run it after `demo:accounts` |
 | `npx supabase db reset` | Rebuilds the local database from scratch with the demo schools (removes test schools) |
 
 ## Web addresses (local)
@@ -44,6 +45,7 @@ If port 3000 is busy, `npm run dev` picks another port (for example 3001). Use t
 | http://console.localhost:3000 | The platform owner console (sign in with your owner account) |
 | http://samdeb.localhost:3000 | Samdeb's page (demo school) |
 | http://echelon.localhost:3000 | Echelon's page (demo school) |
+| http://samdeb.localhost:3000/students | Samdeb's students, parents and spreadsheet import (proprietor and school admins) |
 | http://samdeb.localhost:3000/website | Samdeb's website editor (proprietor and school admins only) |
 | http://samdeb.localhost:3000/sign-in | Samdeb staff sign-in (use `npm run demo:accounts` for demo staff) |
 

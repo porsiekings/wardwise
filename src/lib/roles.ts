@@ -23,11 +23,17 @@ export const roleDescription: Record<Role, string> = {
   student: "You'll see your timetable, attendance and results.",
 };
 
-/** Same rule as the database's can_manage_role(). Parent and student accounts arrive in Stage 4. */
+/** Same rule as the database's can_manage_role(). */
 export function manageableRoles(actor: Role): Role[] {
-  if (actor === "proprietor") return ["school_admin", "teacher", "gate_officer"];
-  if (actor === "school_admin") return ["teacher", "gate_officer"];
+  if (actor === "proprietor") return ["school_admin", "teacher", "gate_officer", "parent", "student"];
+  if (actor === "school_admin") return ["teacher", "gate_officer", "parent", "student"];
   return [];
 }
+
+/** Parents and students get their login from their record, never from "Add a person". */
+export const isFamilyRole = (role: Role) => role === "parent" || role === "student";
+
+/** The staff roles an actor may give on the People pages. */
+export const staffRolesFor = (actor: Role) => manageableRoles(actor).filter((r) => !isFamilyRole(r));
 
 export const isPeopleManager = (role: Role) => role === "proprietor" || role === "school_admin";

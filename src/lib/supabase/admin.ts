@@ -43,3 +43,16 @@ export async function setTemporaryPassword(userId: string) {
 export async function setSignInBlocked(userId: string, blocked: boolean) {
   await adminClient().auth.admin.updateUserById(userId, { ban_duration: blocked ? "876000h" : "none" });
 }
+
+/**
+ * Short-lived links (10 minutes) to private student photos (PRD 12). Call only with
+ * paths the person was already allowed to see by the database's access rules.
+ */
+export async function signStudentPhotos(paths: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data } = await adminClient().storage.from("student-photos").createSignedUrls(unique, 600);
+  const links: Record<string, string> = {};
+  for (const d of data ?? []) if (d.path && d.signedUrl) links[d.path] = d.signedUrl;
+  return links;
+}

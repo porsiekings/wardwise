@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
 import { cardClass, textButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
-import { isPeopleManager, manageableRoles, roleLabel } from "@/lib/roles";
+import { isFamilyRole, isPeopleManager, manageableRoles, roleLabel, staffRolesFor } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
 import { SchoolShell } from "../../school-shell";
 import { PERSON_COLUMNS, type Person } from "../people-data";
@@ -86,7 +86,8 @@ async function PersonDetails({
       </dl>
 
       {canManage ? (
-        <PersonControls person={person} roles={roles} />
+        // A parent's or student's role never changes; their record is on the Students pages.
+        <PersonControls person={person} roles={isFamilyRole(person.role) ? [] : staffRolesFor(me.role)} />
       ) : (
         <p className="mt-6 text-body text-ink-muted">
           {person.user_id === me.user_id

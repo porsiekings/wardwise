@@ -75,11 +75,12 @@ Changes from the one-school reference are in **bold**.
 | `website_page` | 3 (built) | About and Admissions text. **Public read.** |
 | `news_post` | 3 (built) | Draft or published. Visitors see published posts only. A photo needs a description. **Public read (published).** |
 | `gallery_photo` | 3 (built) | Caption and order. **Public read.** |
-| `academic_year`, `term`, `non_school_day` | 4 | **`unique (school_id, day)`** for non-school days. |
-| `class` | 4 | **`unique (school_id, academic_year_id, level, arm)`**. Class teacher links via `(school_id, class_teacher_id)` → `school_member`. |
-| `student` | 4 | **`unique (school_id, admission_no)`**, since admission numbers only need to be unique within a school. Archived, never deleted. |
-| `guardian` | 4 | Phone required. Consent date and method (NDPA). |
-| `student_guardian` | 4 | **Both links include `school_id`**, so a student and guardian from different schools can't be linked. |
+| `academic_year`, `term` | 4 (built) | One current year per school; terms 1 to 3. |
+| `non_school_day` | 8 | **`unique (school_id, day)`**. Moved to Stage 8, where absence alerts use it. |
+| `class` | 4 (built) | **`unique (academic_year_id, level, arm)`**. Class teacher links via `(school_id, class_teacher_id)` → `school_member`. |
+| `student` | 4 (built) | **Admission number unique within a school**, whatever the capitals. Status changes, never deleted. Photo in private storage. |
+| `guardian` | 4 (built) | Phone required and **unique within a school** (one parent record shared by siblings). Consent date and method (NDPA). |
+| `student_guardian` | 4 (built) | **Both links include `school_id`**, so a student and guardian from different schools can't be linked. One main contact per student. |
 | `card_token` | 5 | 20+ random characters from `gen_random_bytes`, **unique across the whole platform**. Disabled at once on reissue. One active card per student. Admins only. |
 | `attendance_event` | 6 | Add-only. Corrections point at the event they replace. Manual entries need a reason. |
 | `early_dismissal`, `excused_absence` | 6, 8 | As in the reference, with composite links. |
@@ -92,6 +93,14 @@ Changes from the one-school reference are in **bold**.
 - Only the school's proprietor and admins can change them. Every change writes an audit row.
 - They are marked `wardwise:public-read`, because a school's website is public. The separation matrix still proves nobody can **change** another school's rows. Editor screens must always filter by the signed-in person's own school, since reading is open.
 - Photos live in the `school-website` storage bucket, in a folder named after the school id. Access rules let a school write only in its own folder. `website_note_upload` records the permission tick.
+
+### Student tables (Stage 4)
+
+- Built in `supabase/migrations/20261025090000_students.sql`.
+- Who reads students: admins (whole school), class teachers (`my_class_ids()`), parents and students (`my_family_student_ids()`).
+- Full records only through `student_view()` and `guardian_view()`, which write the audit row. Search through `students_find()` (name, admission number, class, parent's phone).
+- `students_import()` checks every row, then saves all or none, with one summary audit line.
+- Parent and student sign-in accounts point at their record: `school_member.guardian_id` and `student_id`, given through `family_login_check()` and `people_add_family()`.
 
 ## 4. The gate rule (Stage 6)
 

@@ -20,7 +20,7 @@ export function PersonControls({ person, roles }: { person: Person; roles: Role[
 
   return (
     <div className="mt-6 space-y-6">
-      {!off && (
+      {!off && roles.length > 0 && (
         <section className={cardClass}>
           <h2 className="text-heading font-bold">Change their role</h2>
           <form action={roleAction} className="mt-3 space-y-3">

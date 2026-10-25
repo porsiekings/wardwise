@@ -1,3 +1,4 @@
+import { statusLabel, type StudentStatus } from "@/lib/students";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, CardListSkeleton, Loading } from "@/components/skeleton";
@@ -14,7 +15,19 @@ type Entry = {
   by_platform_owner: boolean;
   action: string;
   target_name: string | null;
-  details: { role?: Role; from?: Role; to?: Role; page?: string; title?: string; caption?: string };
+  details: {
+    role?: Role;
+    from?: string;
+    to?: string;
+    page?: string;
+    title?: string;
+    caption?: string;
+    guardian?: string;
+    relationship?: string;
+    file?: string;
+    students?: number;
+    new_guardians?: number;
+  };
 };
 
 /** Each log entry as a plain-English sentence. */
@@ -29,7 +42,7 @@ function describe(e: Entry): string {
     case "account_added":
       return `${who} added ${them}${e.details.role ? ` as ${roleLabel[e.details.role]}` : ""}`;
     case "role_changed":
-      return `${who} changed ${them}'s role${e.details.from && e.details.to ? ` from ${roleLabel[e.details.from]} to ${roleLabel[e.details.to]}` : ""}`;
+      return `${who} changed ${them}'s role${e.details.from && e.details.to ? ` from ${roleLabel[e.details.from as Role]} to ${roleLabel[e.details.to as Role]}` : ""}`;
     case "account_disabled":
       return `${who} switched off ${them}'s account`;
     case "account_enabled":
@@ -66,6 +79,43 @@ function describe(e: Entry): string {
       return `${who} removed the school logo`;
     case "photo_uploaded":
       return `${who} uploaded a photo, confirming permission to publish it`;
+    // Stage 4: students, parents and classes.
+    case "student_viewed":
+      return `${who} viewed ${them}'s record`;
+    case "guardian_viewed":
+      return `${who} viewed the record of ${them} (parent)`;
+    case "student_added":
+      return `${who} added the student ${them}`;
+    case "student_updated":
+      return `${who} edited ${them}'s details`;
+    case "student_status_changed":
+      return `${who} changed ${them}'s status${e.details.to ? ` to ${statusLabel[e.details.to as StudentStatus] ?? e.details.to}` : ""}`;
+    case "student_photo_changed":
+      return `${who} changed ${them}'s photo`;
+    case "guardian_added":
+      return `${who} added the parent ${them}`;
+    case "guardian_updated":
+      return `${who} edited the details of ${them} (parent)`;
+    case "guardian_consent_recorded":
+      return `${who} recorded consent from ${them} (parent)`;
+    case "guardian_linked":
+      return `${who} linked ${e.details.guardian ?? "a parent"} to ${them}${e.details.relationship ? ` as ${e.details.relationship}` : ""}`;
+    case "guardian_unlinked":
+      return `${who} removed ${e.details.guardian ?? "a parent"} from ${them}`;
+    case "guardian_link_updated":
+      return `${who} changed ${them}'s main contact`;
+    case "students_imported":
+      return `${who} imported ${e.details.students ?? 0} students and ${e.details.new_guardians ?? 0} new parents from ${e.details.file ?? "a spreadsheet"}`;
+    case "class_added":
+      return `${who} added the class ${them}`;
+    case "class_updated":
+      return `${who} changed the class ${them}`;
+    case "class_removed":
+      return `${who} removed the class ${them}`;
+    case "school_year_added":
+      return `${who} set up the school year ${them}`;
+    case "school_year_updated":
+      return `${who} changed the school year ${them}`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }

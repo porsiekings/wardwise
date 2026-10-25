@@ -4,7 +4,7 @@
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { at, CONSOLE, person, ROOT, schoolHost, signInAsOwner, signInAtSchool } from "./helpers";
+import { at, CONSOLE, person, ROOT, schoolHost, signInAsOwner, signInAtSchool, testParent } from "./helpers";
 
 const SIZES = [
   { name: "phone", width: 360, height: 740 },
@@ -17,8 +17,8 @@ const SIZES = [
 const SCREENSHOT_SIZES = new Set(["phone", "tablet", "laptop"]);
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-type SignedInAs = "owner" | "admin" | "teacher";
-type Context = { schoolId: string; teacherId: string };
+type SignedInAs = "owner" | "admin" | "teacher" | "parent";
+type Context = { schoolId: string; teacherId: string; studentId: string; guardianId: string };
 type Screen = { name: string; path: (ctx: Context) => string; host: string; as?: SignedInAs };
 const NORTH = schoolHost("north");
 
@@ -56,25 +56,43 @@ const SCREENS: Screen[] = [
   { name: "website-news", host: NORTH, path: () => "/website/news", as: "admin" },
   { name: "website-news-new", host: NORTH, path: () => "/website/news/new", as: "admin" },
   { name: "website-gallery", host: NORTH, path: () => "/website/gallery", as: "admin" },
+  // Stage 4: classes, students, parents and import.
+  { name: "classes", host: NORTH, path: () => "/classes", as: "admin" },
+  { name: "students", host: NORTH, path: () => "/students", as: "admin" },
+  { name: "student-new", host: NORTH, path: () => "/students/new", as: "admin" },
+  { name: "student-record", host: NORTH, path: ({ studentId }) => `/students/${studentId}`, as: "admin" },
+  { name: "student-edit", host: NORTH, path: ({ studentId }) => `/students/${studentId}/edit`, as: "admin" },
+  { name: "students-import", host: NORTH, path: () => "/students/import", as: "admin" },
+  { name: "guardian-record", host: NORTH, path: ({ guardianId }) => `/guardians/${guardianId}`, as: "admin" },
+  { name: "my-class", host: NORTH, path: () => "/my-class", as: "teacher" },
+  { name: "home-parent", host: NORTH, path: () => "/home", as: "parent" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};
-const ids: Context = { schoolId: "", teacherId: "" };
+const ids: Context = { schoolId: "", teacherId: "", studentId: "", guardianId: "" };
 
 test.beforeAll(async ({ browser }) => {
-  for (const as of ["owner", "admin", "teacher"] as const) {
+  for (const as of ["owner", "admin", "teacher", "parent"] as const) {
     const context = await browser.newContext();
     const page = await context.newPage();
     if (as === "owner") {
       await signInAsOwner(page);
       const href = await page.getByRole("link", { name: /Samdeb School/ }).getAttribute("href");
       ids.schoolId = href!.split("/").pop()!;
+    } else if (as === "parent") {
+      await signInAtSchool(page, testParent());
     } else {
       await signInAtSchool(page, person("north", as));
       if (as === "admin") {
         await page.goto(at(NORTH, "/people"));
         const href = await page.getByRole("link", { name: /Tayo Teacher/ }).getAttribute("href");
         ids.teacherId = href!.split("/").pop()!;
+        await page.goto(at(NORTH, "/students?q=Setup+Tolu+North"));
+        const student = await page.getByRole("link", { name: /Setup Tolu North/ }).getAttribute("href");
+        ids.studentId = student!.split("/").pop()!;
+        await page.goto(at(NORTH, student!));
+        const guardian = await page.getByRole("link", { name: "Setup Mother North" }).getAttribute("href");
+        ids.guardianId = guardian!.split("/").pop()!;
       }
     }
     signedIn[as] = await context.storageState();

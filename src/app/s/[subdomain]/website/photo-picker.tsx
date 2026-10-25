@@ -3,23 +3,12 @@
 import Image from "next/image";
 import { useId, useState, useSyncExternalStore } from "react";
 import { errorClass, hintClass, secondaryButtonClass } from "@/components/ui";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { uploadPhoto, type PhotoKind } from "./actions";
 
 const noChanges = () => () => {};
 
 const MAX_SIDE: Record<PhotoKind, number> = { logo: 512, prints: 1200, day: 1200, life: 1200, news: 1400, gallery: 1600 };
-
-/** Shrinks a photo in the browser, so uploads stay small on slow data and pages stay fast. */
-async function shrink(file: File, maxSide: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/webp", 0.82));
-  return blob ?? file;
-}
 
 /**
  * Picks, shrinks and uploads one photo. The admin must first confirm they have permission
@@ -55,7 +44,7 @@ export function PhotoPicker({
     }
     setBusy(true);
     try {
-      const blob = await shrink(file, MAX_SIDE[kind]);
+      const blob = await shrinkPhoto(file, MAX_SIDE[kind]);
       const form = new FormData();
       form.set("file", new File([blob], "photo", { type: blob.type || file.type }));
       form.set("permission", "yes");

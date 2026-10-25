@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FormSkeleton, Loading } from "@/components/skeleton";
 import { textButtonClass } from "@/components/ui";
-import { isPeopleManager, manageableRoles } from "@/lib/roles";
+import { isPeopleManager, staffRolesFor } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
 import { SchoolShell } from "../../school-shell";
 import { AddPersonForm } from "./add-person-form";
@@ -40,7 +40,7 @@ async function AddPerson({ params }: { params: Promise<{ subdomain: string }> })
       <p className="mt-2 text-body text-ink-muted">
         They&apos;ll get a temporary password, and choose their own the first time they sign in.
       </p>
-      <AddPersonForm roles={manageableRoles(me.role)} />
+      <AddPersonForm roles={staffRolesFor(me.role)} />
     </SchoolShell>
   );
 }

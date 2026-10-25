@@ -16,6 +16,9 @@ export async function signInAsOwner(page: Page) {
 
 export type TestPerson = { name: string; login: string; password: string; school: "north" | "south" };
 
+/** North's test parent (a mother of two), who signs in with her phone number. */
+export const testParent = (): TestPerson => JSON.parse(process.env.E2E_PARENT!) as TestPerson;
+
 /** A test person from global-setup, by school and role. */
 export function person(school: "north" | "south", role: "proprietor" | "admin" | "teacher" | "gate"): TestPerson {
   const people = JSON.parse(process.env.E2E_PEOPLE!) as TestPerson[];

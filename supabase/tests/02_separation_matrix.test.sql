@@ -49,6 +49,38 @@ insert into public.news_post (school_id, title) values
 insert into public.gallery_photo (school_id, image_path, caption) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000aa/gallery/a.webp', 'Fixture A'),
   ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-0000000000bb/gallery/b.webp', 'Fixture B');
+-- Stage 4: school years, classes, students and parents.
+insert into public.academic_year (id, school_id, name, starts_on, ends_on, is_current) values
+  ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-0000000000aa', '2026/2027', '2026-09-07', '2027-07-23', true),
+  ('00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-0000000000bb', '2026/2027', '2026-09-07', '2027-07-23', true);
+insert into public.term (school_id, academic_year_id, number, starts_on, ends_on) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a001', 1, '2026-09-07', '2026-12-11'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b001', 1, '2026-09-07', '2026-12-11');
+insert into public.class (id, school_id, academic_year_id, level, arm) values
+  ('00000000-0000-0000-0000-00000000a002', '00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a001', 'jss1', 'A'),
+  ('00000000-0000-0000-0000-00000000b002', '00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b001', 'jss1', 'A');
+insert into public.student (id, school_id, admission_no, full_name, class_id) values
+  ('00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-0000000000aa', 'A/001', 'Fixture Student A', '00000000-0000-0000-0000-00000000a002'),
+  ('00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-0000000000bb', 'B/001', 'Fixture Student B', '00000000-0000-0000-0000-00000000b002');
+insert into public.guardian (id, school_id, full_name, phone) values
+  ('00000000-0000-0000-0000-00000000a004', '00000000-0000-0000-0000-0000000000aa', 'Fixture Parent A', '+2348000000901'),
+  ('00000000-0000-0000-0000-00000000b004', '00000000-0000-0000-0000-0000000000bb', 'Fixture Parent B', '+2348000000901');
+insert into public.student_guardian (school_id, student_id, guardian_id, relationship, is_primary) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a004', 'mother', true),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b004', 'mother', true);
+-- Each school's parent and student accounts point at their own records, and the teacher
+-- leads the class, so every role really can see something at their own school.
+update public.school_member m set guardian_id = case m.school_id
+    when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a004'::uuid
+    else '00000000-0000-0000-0000-00000000b004'::uuid end
+  where m.role = 'parent' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+update public.school_member m set student_id = case m.school_id
+    when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a003'::uuid
+    else '00000000-0000-0000-0000-00000000b003'::uuid end
+  where m.role = 'student' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+update public.class c set class_teacher_id = (
+    select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
+  where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 
 -- ---------- The matrix ----------
 

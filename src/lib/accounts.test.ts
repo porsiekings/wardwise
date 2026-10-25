@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { formatPhone, normalisePhone, parseLoginId, phoneSignInEmail } from "./login-id";
 import { checkPassword, temporaryPassword } from "./passwords";
-import { manageableRoles, roleLabel, ROLES } from "./roles";
+import { manageableRoles, roleLabel, ROLES, staffRolesFor } from "./roles";
 
 describe("phone numbers and email addresses", () => {
   test.each([
@@ -82,8 +82,11 @@ describe("roles", () => {
   });
 
   test("who manages whom matches the database rule", () => {
-    expect(manageableRoles("proprietor")).toEqual(["school_admin", "teacher", "gate_officer"]);
-    expect(manageableRoles("school_admin")).toEqual(["teacher", "gate_officer"]);
+    // Stage 4: parents and students too, but only through their record.
+    expect(manageableRoles("proprietor")).toEqual(["school_admin", "teacher", "gate_officer", "parent", "student"]);
+    expect(manageableRoles("school_admin")).toEqual(["teacher", "gate_officer", "parent", "student"]);
+    expect(staffRolesFor("proprietor")).toEqual(["school_admin", "teacher", "gate_officer"]);
+    expect(staffRolesFor("school_admin")).toEqual(["teacher", "gate_officer"]);
     expect(manageableRoles("teacher")).toEqual([]);
     expect(manageableRoles("gate_officer")).toEqual([]);
     expect(manageableRoles("parent")).toEqual([]);

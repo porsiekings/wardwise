@@ -56,3 +56,9 @@ export async function signStudentPhotos(paths: string[]): Promise<Record<string,
   for (const d of data ?? []) if (d.path && d.signedUrl) links[d.path] = d.signedUrl;
   return links;
 }
+
+/** A private student photo's file, for printing on ID cards (call only with paths the database returned to an admin). */
+export async function downloadStudentPhoto(path: string): Promise<Uint8Array | null> {
+  const { data } = await adminClient().storage.from("student-photos").download(path);
+  return data ? new Uint8Array(await data.arrayBuffer()) : null;
+}

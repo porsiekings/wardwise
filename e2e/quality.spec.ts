@@ -66,6 +66,8 @@ const SCREENS: Screen[] = [
   { name: "guardian-record", host: NORTH, path: ({ guardianId }) => `/guardians/${guardianId}`, as: "admin" },
   { name: "my-class", host: NORTH, path: () => "/my-class", as: "teacher" },
   { name: "home-parent", host: NORTH, path: () => "/home", as: "parent" },
+  // Stage 5: ID cards.
+  { name: "id-cards", host: NORTH, path: () => "/cards", as: "admin" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};

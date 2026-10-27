@@ -16,7 +16,7 @@ export function SchoolShell({
 }: {
   school: PublicSchool;
   me?: Me;
-  current?: "home" | "students" | "classes" | "my-class" | "people" | "website" | "audit";
+  current?: "home" | "students" | "classes" | "cards" | "my-class" | "people" | "website" | "audit";
   children: React.ReactNode;
 }) {
   const brand = {
@@ -31,6 +31,7 @@ export function SchoolShell({
           ? [
               { key: "students", href: "/students", label: "Students" },
               { key: "classes", href: "/classes", label: "Classes" },
+              { key: "cards", href: "/cards", label: "ID cards" },
               { key: "people", href: "/people", label: "People" },
               { key: "website", href: "/website", label: "Website" },
               { key: "audit", href: "/audit", label: "Audit log" },

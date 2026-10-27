@@ -81,7 +81,7 @@ Changes from the one-school reference are in **bold**.
 | `student` | 4 (built) | **Admission number unique within a school**, whatever the capitals. Status changes, never deleted. Photo in private storage. |
 | `guardian` | 4 (built) | Phone required and **unique within a school** (one parent record shared by siblings). Consent date and method (NDPA). |
 | `student_guardian` | 4 (built) | **Both links include `school_id`**, so a student and guardian from different schools can't be linked. One main contact per student. |
-| `card_token` | 5 | 20+ random characters from `gen_random_bytes`, **unique across the whole platform**. Disabled at once on reissue. One active card per student. Admins only. |
+| `card_token` | 5 (built) | 24 random characters (31-letter alphabet, no look-alikes) from `gen_random_bytes`, **unique across the whole platform**. Blocked at once on reissue, never unblocked or deleted. One active card per student. Admins only; the token is never shown on screen. |
 | `attendance_event` | 6 | Add-only. Corrections point at the event they replace. Manual entries need a reason. |
 | `early_dismissal`, `excused_absence` | 6, 8 | As in the reference, with composite links. |
 | `message_template`, `message` | 7 | **`unique (school_id, key, channel)`**. `message` is the send queue. |

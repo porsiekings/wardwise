@@ -125,6 +125,19 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Class promotion (FR-3.7) and emergency contacts or pickup lists (FR-3.6) come later.
     - Student logins are given one by one; logins for whole class levels (FR-9.2) come with the student portal.
     - Gender is female or male.
+- **27 October 2026, Stage 5 (ID cards):**
+  - **The QR holds only a random token:** 24 characters from a 31-letter alphabet with no look-alikes (no O/0, I/1/L), drawn from the database's cryptographic generator with equal odds per letter (about 119 bits). It is unique across all schools. It never contains a student ID or school name.
+  - **Tokens are never shown on screen.** They appear only inside the printed QR. Only the proprietor and school admins can make, block or print cards. Gate officers will check codes through the gate function in Stage 6, never by reading them.
+  - **One working card per student.** Reissuing blocks the old card and makes the new one in the same step, with the reason kept (lost, damaged, stolen, other). A blocked card can never be switched back on, and cards are never deleted.
+  - **Printing:**
+    - A PDF made fresh on each download and never stored.
+    - Two formats: A4 sheets of 10 (fronts, then backs arranged for two-sided printing, flipped on the long edge) or one card per page at ID-card size (85.6 x 54 mm) for plastic card printers.
+    - Every print is in the audit log with how many cards and for which class or student.
+  - **The card:**
+    - Front: the school's colour band with logo and name, photo or initials, name, class, admission number, and a QR of about 1 mm per square.
+    - Back: "If found, please return to" with the school name, address and phone, the school year, and "Show this card at the gate every day."
+  - **Assumptions (in the approved plan):** the day pass (FR-4.5) comes with the gate in Stage 6; staff and RFID cards (FR-4.6, FR-4.7) come later; a student who leaves keeps their card record and the gate refuses them; cards don't expire each year.
+  - **Accented names** print with plain letters on the card (Adébáyọ̀ becomes Adebayo), because the card font carries basic Latin letters only.
 
 ## Completed work (reference)
 

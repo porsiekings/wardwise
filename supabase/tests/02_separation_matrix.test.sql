@@ -68,6 +68,10 @@ insert into public.guardian (id, school_id, full_name, phone) values
 insert into public.student_guardian (school_id, student_id, guardian_id, relationship, is_primary) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a004', 'mother', true),
   ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b004', 'mother', true);
+-- Stage 5: ID cards.
+insert into public.card_token (school_id, student_id, token) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', 'AAAAAAAAAAAAAAAAAAAAAAAA'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', 'BBBBBBBBBBBBBBBBBBBBBBBB');
 -- Each school's parent and student accounts point at their own records, and the teacher
 -- leads the class, so every role really can see something at their own school.
 update public.school_member m set guardian_id = case m.school_id

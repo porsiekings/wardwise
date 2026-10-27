@@ -485,3 +485,32 @@ export async function importStudents(rows: ImportRow[], fileName: string, save: 
   if (result.errors.length) return { problems: result.errors };
   return save ? { students: result.students, newGuardians: result.new_guardians } : { ready: result.rows };
 }
+
+// ---------- ID cards (Stage 5) ----------
+
+/** Cards for every student at school who has none yet. */
+export async function issueMissingCards(): Promise<RecordState> {
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase.rpc("cards_issue_missing");
+  if (error) return { error: explain(error) };
+  return { goTo: `/cards?made=${data as number}` };
+}
+
+export async function issueCard(studentId: string): Promise<RecordState> {
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("card_issue", { p_student_id: studentId });
+  if (error) return { error: explain(error) };
+  return { goTo: `/students/${studentId}?saved=card` };
+}
+
+const REASONS = ["lost", "damaged", "stolen", "other"];
+
+/** FR-4.4: the old card stops working at once, and a new one is made in the same step. */
+export async function reissueCard(studentId: string, _prev: RecordState, form: FormData): Promise<RecordState> {
+  const reason = text(form, "reason");
+  if (!REASONS.includes(reason)) return { error: "Choose why the card is being replaced." };
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("card_reissue", { p_student_id: studentId, p_reason: reason });
+  if (error) return { error: explain(error) };
+  return { goTo: `/students/${studentId}?saved=reissued` };
+}

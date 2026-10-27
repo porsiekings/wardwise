@@ -2,7 +2,8 @@
 // Fills the demo schools with an invented school year, classes, students and parents on the
 // LOCAL database (CLAUDE.md rule 6): made-up names, clearly fake phone numbers
 // (0800 000 1xxx and 2xxx), no photos (initials show instead). Run after demo:accounts.
-// Also gives one demo parent and one demo student a login, added to demo-accounts.local.md.
+// Also gives one demo parent and one demo student a login, added to demo-accounts.local.md,
+// and makes an ID card for every demo student (Stage 5).
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -109,6 +110,9 @@ for (const s of SCHOOLS) {
     continue;
   }
   console.log(`${s.subdomain}: ${added} new demo students (60 in all)`);
+  // Stage 5: an ID card for every demo student (random codes; nothing printed yet).
+  const { data: cards, error: cardError } = await db.rpc("platform_seed_cards", { p_subdomain: s.subdomain });
+  console.log(cardError ? `  Cards skipped: ${cardError.message}` : `  ${cards} new ID cards`);
 
   // One parent with more than one child, and one student, get a login.
   const { data: school } = await db.rpc("school_public", { p_subdomain: s.subdomain });

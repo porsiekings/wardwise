@@ -2,14 +2,27 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { cardClass, textButtonClass } from "@/components/ui";
+import { cardClass, primaryButtonClass, textButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
 import { capitalise, statusLabel, type StudentRecord } from "@/lib/students";
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { SchoolShell } from "../../school-shell";
 import { Avatar, Detail, SavedNotice, showDate } from "../parts";
 import { requireRecordsManager } from "../records";
+import { ActionButton } from "@/components/action-button";
+import { PrintOne, ReissueForm } from "../../cards/card-controls";
+import { issueCard } from "../actions";
 import { Card, GiveLoginForm, GuardianActions, LinkGuardianForm, PhotoControls, StatusForm } from "./student-controls";
+
+type CardRow = {
+  id: string;
+  status: "active" | "blocked";
+  issued_at: string;
+  printed_at: string | null;
+  blocked_at: string | null;
+  blocked_reason: string | null;
+};
+const dayOf = (ts: string) => showDate(ts.slice(0, 10));
 
 const SAVED: Record<string, string> = {
   added: "Student added. Now add their parent or guardian.",
@@ -20,6 +33,8 @@ const SAVED: Record<string, string> = {
   parent: "Parent added.",
   unlinked: "Parent removed from this student. Their record is kept.",
   main: "Main contact changed.",
+  card: "Card made. It's ready to print.",
+  reissued: "The old card is blocked and no longer works. The new card is ready to print.",
 };
 
 export default function StudentPage(props: PageProps<"/s/[subdomain]/students/[studentId]">) {
@@ -60,7 +75,14 @@ async function Student({
   if (error?.code === "P0002" || (!error && !data)) notFound();
   if (error) throw new Error("The student's record could not be loaded.");
   const s = data as StudentRecord;
-  const photo = s.photo_path ? (await signStudentPhotos([s.photo_path]))[s.photo_path] : null;
+  const [photos, { data: cardRows }] = await Promise.all([
+    signStudentPhotos(s.photo_path ? [s.photo_path] : []),
+    supabase.rpc("card_history", { p_student_id: s.id }),
+  ]);
+  const photo = s.photo_path ? photos[s.photo_path] : null;
+  const cards = (cardRows as CardRow[] | null) ?? [];
+  const activeCard = cards.find((c) => c.status === "active");
+  const blocked = cards.filter((c) => c.status === "blocked");
 
   return (
     <SchoolShell school={school} me={me} current="students">
@@ -146,6 +168,52 @@ async function Student({
           Records are never deleted. A student who leaves keeps their history.
         </p>
         <StatusForm studentId={s.id} status={s.status} />
+      </Card>
+
+      <Card title="ID card">
+        {activeCard ? (
+          <>
+            <p className="mt-2 text-body">
+              <strong>Working card</strong> since {dayOf(activeCard.issued_at)}.{" "}
+              {activeCard.printed_at ? `Printed ${dayOf(activeCard.printed_at)}.` : "Not printed yet."}
+            </p>
+            <PrintOne studentId={s.id} />
+            <details className="mt-3">
+              <summary className="inline-flex min-h-12 cursor-pointer items-center font-bold underline underline-offset-4">
+                Lost, damaged or stolen? Replace the card
+              </summary>
+              <ReissueForm studentId={s.id} />
+            </details>
+          </>
+        ) : s.status === "active" ? (
+          <>
+            <p className="mt-2 text-body">No card yet.</p>
+            <div className="mt-3">
+              <ActionButton
+                action={issueCard.bind(null, s.id)}
+                label="Make a card"
+                pendingLabel="Making the card…"
+                className={`${primaryButtonClass} sm:w-auto`}
+              />
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-body text-ink-muted">
+            {statusLabel[s.status]} students don&apos;t get a new card. If they still hold one, the gate will refuse it.
+          </p>
+        )}
+        {blocked.length > 0 && (
+          <>
+            <h3 className="mt-4 text-body font-bold">Earlier cards (blocked)</h3>
+            <ul className="mt-1 space-y-1 text-body text-ink-muted">
+              {blocked.map((c) => (
+                <li key={c.id}>
+                  Made {dayOf(c.issued_at)}, blocked {dayOf(c.blocked_at!)}: {c.blocked_reason}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Card>
 
       <Card title="Student login">

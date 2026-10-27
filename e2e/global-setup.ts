@@ -168,6 +168,9 @@ export default async function globalSetup() {
     ],
   });
   if (seeded) throw new Error(`Test students: ${seeded.message}`);
+  // Stage 5: a working ID card for every North student who has none.
+  const { error: carded } = await admin.rpc("platform_seed_cards", { p_subdomain: TEST_SCHOOLS.north.subdomain });
+  if (carded) throw new Error(`Test cards: ${carded.message}`);
   // Tests may change a student's status or details; put the setup students back each run.
   must(
     await admin.from("student").update({ status: "active" }).eq("school_id", northId).like("admission_no", "NOR/%"),
@@ -224,7 +227,7 @@ export default async function globalSetup() {
         "/about", "/admissions", "/news", "/gallery", "/contact",
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
-        "/students", "/students/new", "/students/import", "/classes", "/my-class",
+        "/students", "/students/new", "/students/import", "/classes", "/my-class", "/cards",
       ].map(
         (p) => school + p,
       ),

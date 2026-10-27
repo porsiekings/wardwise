@@ -27,6 +27,8 @@ type Entry = {
     file?: string;
     students?: number;
     new_guardians?: number;
+    count?: number;
+    reason?: string;
   };
 };
 
@@ -116,6 +118,15 @@ function describe(e: Entry): string {
       return `${who} set up the school year ${them}`;
     case "school_year_updated":
       return `${who} changed the school year ${them}`;
+    // Stage 5: ID cards.
+    case "cards_issued":
+      return `${who} made ${e.details.count ?? 0} ID cards`;
+    case "card_issued":
+      return `${who} made an ID card for ${them}`;
+    case "card_reissued":
+      return `${who} blocked ${them}'s ID card${e.details.reason ? ` (${e.details.reason})` : ""} and made a new one`;
+    case "cards_printed":
+      return `${who} printed ${e.details.count === 1 ? "1 ID card" : `${e.details.count ?? 0} ID cards`} for ${them}`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }

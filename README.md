@@ -46,6 +46,7 @@ If port 3000 is busy, `npm run dev` picks another port (for example 3001). Use t
 | http://samdeb.localhost:3000 | Samdeb's page (demo school) |
 | http://echelon.localhost:3000 | Echelon's page (demo school) |
 | http://samdeb.localhost:3000/students | Samdeb's students, parents and spreadsheet import (proprietor and school admins) |
+| http://samdeb.localhost:3000/cards | Samdeb's ID cards: make, print (PDF) and see counts (proprietor and school admins) |
 | http://samdeb.localhost:3000/website | Samdeb's website editor (proprietor and school admins only) |
 | http://samdeb.localhost:3000/sign-in | Samdeb staff sign-in (use `npm run demo:accounts` for demo staff) |
 

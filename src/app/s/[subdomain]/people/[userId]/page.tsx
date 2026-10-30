@@ -1,8 +1,8 @@
-import Link from "next/link";
+import { Toast } from "@/components/app-client";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { cardClass, textButtonClass } from "@/components/ui";
+import { cardClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
 import { isFamilyRole, isPeopleManager, manageableRoles, roleLabel, staffRolesFor } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
@@ -21,8 +21,8 @@ export default function PersonPage(props: PageProps<"/s/[subdomain]/people/[user
     <Suspense
       fallback={
         <Loading label="Loading their account">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <Bone className="h-7 w-56" />
             <Bone className="mt-3 h-6 w-72 max-w-full" />
             <FormSkeleton fields={1} />
@@ -56,17 +56,9 @@ async function PersonDetails({
   const saved = typeof query.saved === "string" ? savedMessages[query.saved] : undefined;
 
   return (
-    <SchoolShell school={school} me={me} current="people">
-      <Link href="/people" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to people
-      </Link>
-      <h1 className="text-title font-bold">{person.full_name}</h1>
-      {saved && (
-        <p role="status" className="mt-4 rounded-[6px] bg-success-tint px-4 py-3 text-body text-success-ink">
-          {saved}
-        </p>
-      )}
-      <dl className={`${cardClass} mt-4 grid gap-3 sm:grid-cols-2`}>
+    <SchoolShell school={school} me={me} current="people" title={`${person.full_name}`} back={{ href: "/people", label: "Back to people" }}>
+      {saved && <Toast message={saved} />}
+      <dl className={`${cardClass} grid gap-3 sm:grid-cols-2`}>
         <div>
           <dt className="text-caption text-ink-muted">Role</dt>
           <dd className="text-body font-bold">{roleLabel[person.role]}</dd>

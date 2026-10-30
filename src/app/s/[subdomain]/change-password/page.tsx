@@ -28,10 +28,9 @@ async function ChangePassword({ params }: { params: Promise<{ subdomain: string 
   const { me } = await requireMember(subdomain, { passwordPage: true });
 
   return (
-    <SchoolShell school={school} me={me}>
+    <SchoolShell school={school} me={me} title="Choose your password">
       <section className={`${cardClass} mx-auto w-full max-w-md p-6`}>
-        <h1 className="text-title font-bold">Choose your password</h1>
-        <p className="mt-2 text-body text-ink-muted">
+        <p className="text-body text-ink-muted">
           {me.must_change_password
             ? `Welcome, ${me.full_name}. Before you start, choose a password only you know.`
             : "Choose a new password only you know."}

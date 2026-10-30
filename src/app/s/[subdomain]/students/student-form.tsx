@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Field } from "@/components/field";
-import { inputClass, primaryButtonClass } from "@/components/ui";
+import { inputClass, primaryButtonClass, choiceClass } from "@/components/ui";
 import { useGoTo } from "@/components/use-go-to";
 import type { RecordState } from "./actions";
 import { FormProblem } from "./parts";
@@ -65,9 +65,9 @@ export function StudentForm({
           ].map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-body transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-surface-sunk"
+              className={choiceClass}
             >
-              <input type="radio" name="gender" value={value} defaultChecked={initial.gender === value} className="h-5 w-5 accent-[var(--color-ink)]" />
+              <input type="radio" name="gender" value={value} defaultChecked={initial.gender === value} className="h-5 w-5 accent-[var(--color-brand)]" />
               {label}
             </label>
           ))}

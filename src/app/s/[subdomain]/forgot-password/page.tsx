@@ -28,18 +28,15 @@ async function ForgotPassword({ params }: { params: Promise<{ subdomain: string 
   const school = await schoolOrNotFound(subdomain);
 
   return (
-    <SchoolShell school={school}>
+    <SchoolShell school={school} title="Forgot your password?" back={{ href: "/sign-in", label: "Back to sign in" }}>
       <section className={`${cardClass} mx-auto w-full max-w-md p-6`}>
-        <h1 className="text-title font-bold">Forgot your password?</h1>
-        <p className="mt-2 text-body text-ink-muted">
-          Enter the email address you sign in with and we&apos;ll send you a link to choose a new password.
-        </p>
+        <p className="text-body text-ink-muted">We&apos;ll email you a link to choose a new password.</p>
         <ForgotPasswordForm />
-        <p className="mt-6 text-body text-ink-muted">
+        <p className="mt-6 rounded-[16px] bg-surface-sunk px-4 py-3 text-caption text-ink-muted">
           Sign in with a phone number? Ask your school admin for a new temporary password.
         </p>
-        <p className="mt-4 text-body">
-          <Link href="/sign-in" className="font-bold underline underline-offset-4">
+        <p className="mt-3 text-center">
+          <Link href="/sign-in" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-bold text-brand hover:bg-surface-sunk">
             Back to sign in
           </Link>
         </p>

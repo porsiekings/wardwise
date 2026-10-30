@@ -1,17 +1,19 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { cardClass, textButtonClass } from "@/components/ui";
+import { EmptyState, IconTile, Pill, Row, RowList, SectionTitle, toneClass } from "@/components/app";
+import { Sheet, Toast } from "@/components/app-client";
+import { EditIcon, HomeIcon, PeopleIcon, ShieldIcon, StudentsIcon } from "@/components/icons";
+import { cardClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
-import { capitalise, statusLabel, type GuardianRecord } from "@/lib/students";
+import { capitalise, initials, statusLabel, type GuardianRecord } from "@/lib/students";
 import { SchoolShell } from "../../school-shell";
-import { Card, GiveLoginForm } from "../../students/[studentId]/student-controls";
-import { Detail, SavedNotice, showDate } from "../../students/parts";
+import { GiveLoginForm } from "../../students/[studentId]/student-controls";
+import { showDate } from "../../students/parts";
 import { requireRecordsManager } from "../../students/records";
 import { ConsentForm, GuardianForm } from "./guardian-forms";
 
-const SAVED: Record<string, string> = {
+const SAVED_MESSAGES: Record<string, string> = {
   updated: "Details saved.",
   consent: "Consent recorded.",
 };
@@ -21,8 +23,8 @@ export default function GuardianPage(props: PageProps<"/s/[subdomain]/guardians/
     <Suspense
       fallback={
         <Loading label="Loading the parent's record">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <Bone className="h-7 w-56" />
             <Bone className="mt-6 h-40 w-full rounded-[12px]" />
             <FormSkeleton fields={2} />
@@ -51,88 +53,110 @@ async function Guardian({
   if (error?.code === "P0002" || (!error && !data)) notFound();
   if (error) throw new Error("The parent's record could not be loaded.");
   const g = data as GuardianRecord;
+  const saved = typeof query.saved === "string" ? SAVED_MESSAGES[query.saved] : undefined;
   const back = g.children[0];
 
   return (
-    <SchoolShell school={school} me={me} current="students">
-      <Link
-        href={back ? `/students/${back.id}` : "/students"}
-        className={`${textButtonClass} -ml-2 self-start font-normal`}
-      >
-        {back ? `Back to ${back.full_name}` : "Back to students"}
-      </Link>
-      <h1 className="text-title font-bold [overflow-wrap:anywhere]">{g.full_name}</h1>
-      <p className="text-body text-ink-muted">Parent or guardian</p>
-      <SavedNotice messages={SAVED} saved={query.saved} />
-
-      <section className={`${cardClass} mt-6`}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Detail label="Phone">
-            <a href={`tel:${g.phone}`} className="underline underline-offset-4">
-              {formatPhone(g.phone)}
-            </a>
-          </Detail>
-          <Detail label="Email">{g.email ?? "Not given"}</Detail>
-          <Detail label="Address">{g.address ?? "Not given"}</Detail>
-          <Detail label="Consent">
-            {g.consent_on ? `${g.consent_method}, ${showDate(g.consent_on)}` : "Not recorded yet"}
-          </Detail>
-        </dl>
-        <details className="mt-2">
-          <summary className="inline-flex min-h-12 cursor-pointer items-center font-bold underline underline-offset-4">
-            Edit details
-          </summary>
-          <GuardianForm
-            guardianId={g.id}
-            initial={{ full_name: g.full_name, phone: formatPhone(g.phone), email: g.email ?? "", address: g.address ?? "" }}
+    <SchoolShell
+      school={school}
+      me={me}
+      current="students"
+      title={g.full_name}
+      subtitle="Parent or guardian"
+      back={{ href: back ? `/students/${back.id}` : "/students", label: back ? `Back to ${back.full_name}` : "Back to students" }}
+    >
+      {saved && <Toast message={saved} />}
+      <section className={`${cardClass} p-2`}>
+        <ul>
+          <Row
+            href={`tel:${g.phone}`}
+            lead={<IconTile tone="brand"><PhoneIcon /></IconTile>}
+            title={formatPhone(g.phone)}
+            detail="Phone · tap to call"
+            chevron={false}
           />
-        </details>
+          <Row lead={<IconTile tone="blue"><MailIcon /></IconTile>} title={g.email ?? "Not given"} detail="Email" />
+          <Row lead={<IconTile tone="purple"><HomeIcon /></IconTile>} title={g.address ?? "Not given"} detail="Address" />
+          <Row
+            lead={<IconTile tone={g.consent_on ? "brand" : "gold"}><ShieldIcon /></IconTile>}
+            title={g.consent_on ? `${g.consent_method}, ${showDate(g.consent_on)}` : "Not recorded yet"}
+            detail="Consent (NDPA)"
+            trail={g.consent_on ? <Pill tone="brand">Recorded</Pill> : <Pill tone="gold">Needed</Pill>}
+          />
+        </ul>
+        <div className="grid gap-2.5 p-2 sm:grid-cols-2">
+          <Sheet label="Edit details" title="Edit details" triggerClass={secondaryButtonClass} icon={<EditIcon className="h-5 w-5" />}>
+            <GuardianForm
+              guardianId={g.id}
+              initial={{ full_name: g.full_name, phone: formatPhone(g.phone), email: g.email ?? "", address: g.address ?? "" }}
+            />
+          </Sheet>
+          <Sheet
+            label={g.consent_on ? "Update consent" : "Record consent"}
+            title="Consent (NDPA)"
+            description="When and how this parent agreed to the school keeping their details and messaging them. Wardwise messages only parents with consent recorded."
+            triggerClass={g.consent_on ? secondaryButtonClass : primaryButtonClass}
+            icon={<ShieldIcon className="h-5 w-5" />}
+          >
+            <ConsentForm guardianId={g.id} initial={{ on: g.consent_on ?? "", method: g.consent_method ?? "" }} />
+          </Sheet>
+        </div>
       </section>
 
-      <Card title="Children at the school">
-        <ul className="mt-3 divide-y divide-line">
-          {g.children.map((c) => (
-            <li key={c.id} className="py-3">
-              <Link href={`/students/${c.id}`} className="text-body font-bold underline underline-offset-4">
-                {c.full_name}
-              </Link>
-              <p className="text-body text-ink-muted">
-                {c.class_label ?? "No class"} · {capitalise(c.relationship)}
-                {c.is_primary ? " · main contact" : ""}
-                {c.status !== "active" ? ` · ${statusLabel[c.status]}` : ""}
-              </p>
-            </li>
+      <SectionTitle>Children at the school</SectionTitle>
+      {g.children.length === 0 ? (
+        <div className={cardClass}>
+          <EmptyState title="No children linked" icon={<StudentsIcon />}>
+            Not linked to any student now.
+          </EmptyState>
+        </div>
+      ) : (
+        <RowList>
+          {g.children.map((c, i) => (
+            <Row
+              key={c.id}
+              href={`/students/${c.id}`}
+              lead={<span className={`grid h-11 w-11 place-items-center rounded-[14px] font-display text-[14px] ${toneClass((["brand", "gold", "blue", "red"] as const)[i % 4])}`} aria-hidden>{initials(c.full_name)}</span>}
+              title={c.full_name}
+              detail={`${c.class_label ?? "No class"} · ${capitalise(c.relationship)}${c.is_primary ? " · main contact" : ""}${c.status !== "active" ? ` · ${statusLabel[c.status]}` : ""}`}
+            />
           ))}
-        </ul>
-        {g.children.length === 0 && <p className="mt-2 text-body text-ink-muted">Not linked to any student now.</p>}
-      </Card>
+        </RowList>
+      )}
 
-      <Card title="Consent (NDPA)">
-        <p className="mt-1 text-body text-ink-muted">
-          Record when and how this parent agreed to the school keeping their details and sending them messages.
-          Wardwise sends messages only to parents with consent recorded.
-        </p>
-        <ConsentForm guardianId={g.id} initial={{ on: g.consent_on ?? "", method: g.consent_method ?? "" }} />
-      </Card>
-
-      <Card title="Parent login">
-        {g.login ? (
-          <p className="mt-2 text-body">
-            {g.full_name} has a login{g.login.status === "disabled" ? ", switched off" : ""}.{" "}
-            <Link href={`/people/${g.login.user_id}`} className="font-bold underline underline-offset-4">
-              Manage it
-            </Link>
-          </p>
-        ) : (
-          <>
-            <p className="mt-1 text-body text-ink-muted">
-              Optional. For now a parent sees only their children&apos;s names and classes; arrival times, results and
-              fees come later.
-            </p>
-            <GiveLoginForm role="parent" recordId={g.id} name={g.full_name} phone={formatPhone(g.phone)} />
-          </>
-        )}
-      </Card>
+      <SectionTitle>Parent login</SectionTitle>
+      {g.login ? (
+        <RowList>
+          <Row
+            href={`/people/${g.login.user_id}`}
+            lead={<IconTile tone="blue"><PeopleIcon /></IconTile>}
+            title={g.login.status === "disabled" ? "Login switched off" : "Has a login"}
+            detail="Manage it"
+          />
+        </RowList>
+      ) : (
+        <div className={cardClass}>
+          <p className="text-caption text-ink-muted">Optional. For now a parent sees only their children&apos;s names and classes.</p>
+          <GiveLoginForm role="parent" recordId={g.id} name={g.full_name} phone={formatPhone(g.phone)} />
+        </div>
+      )}
     </SchoolShell>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+    </svg>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M4 7l8 6 8-6" />
+    </svg>
   );
 }

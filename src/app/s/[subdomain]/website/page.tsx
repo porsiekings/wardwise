@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bone, Loading } from "@/components/skeleton";
-import { cardLinkClass, primaryButtonClass } from "@/components/ui";
-import { SchoolShell } from "../school-shell";
+import { cardLinkClass } from "@/components/ui";
+import { heroButtonClass, SchoolShell } from "../school-shell";
+import { WebsiteIcon } from "@/components/icons";
 import { requireWebsiteEditor } from "./editor";
 
 const PARTS = [
@@ -23,7 +24,7 @@ export default function WebsiteEditorHome(props: PageProps<"/s/[subdomain]/websi
     <Suspense
       fallback={
         <Loading label="Loading the website editor">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
+          <div className="app-hero h-48" />
           <div className="mx-auto mt-10 grid w-full max-w-2xl gap-3 px-4 sm:grid-cols-2 sm:px-6">
             {Array.from({ length: 6 }, (_, i) => (
               <Bone key={i} className="h-28 rounded-[12px]" />
@@ -41,16 +42,20 @@ async function Hub({ params }: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;
   const { me, school } = await requireWebsiteEditor(subdomain);
   return (
-    <SchoolShell school={school} me={me} current="website">
-      <h1 className="text-title font-bold">Your website</h1>
-      <p className="mt-2 text-body text-ink-muted">
-        Change what visitors see on {school.short_name}&apos;s website. Every change shows straight away and is
-        recorded in the audit log.
-      </p>
-      <a href="/" target="_blank" className={`${primaryButtonClass} mt-4 sm:w-auto`}>
-        View my website
-      </a>
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+    <SchoolShell
+      school={school}
+      me={me}
+      current="website"
+      title="Your website"
+      subtitle="Changes show on your website straight away."
+      actions={
+        <a href="/" target="_blank" className={heroButtonClass}>
+          <WebsiteIcon className="h-5 w-5" />
+          View my website
+        </a>
+      }
+    >
+      <ul className="grid gap-3 sm:grid-cols-2">
         {PARTS.map((p) => (
           <li key={p.href}>
             <Link href={p.href} className={`${cardLinkClass} block h-full p-5`}>

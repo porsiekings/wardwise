@@ -28,18 +28,18 @@ async function SignIn({
   if (me) redirect("/home");
 
   return (
-    <SchoolShell school={school}>
+    <SchoolShell school={school} title="Welcome back" subtitle={`Sign in to ${school.short_name} on Wardwise.`}>
       <section className={`${cardClass} mx-auto w-full max-w-md p-6`}>
-        <h1 className="text-title font-bold">Sign in</h1>
-        <p className="mt-2 text-body text-ink-muted">For {school.short_name} staff.</p>
+        <h2 className="text-[21px] font-bold">Sign in</h2>
+        <p className="mt-1 text-body text-ink-muted">For staff, parents and students.</p>
         {query.link === "expired" && (
-          <p role="alert" className="mt-4 rounded-[6px] bg-warning-tint px-4 py-3 text-body text-warning-ink">
+          <p role="alert" className="mt-4 rounded-[12px] bg-warning-tint px-4 py-3 text-body text-warning-ink">
             That link has expired or was already used. Ask for a new one with “Forgot your password?” below.
           </p>
         )}
         <SignInForm subdomain={subdomain} />
-        <p className="mt-6 text-body">
-          <Link href="/forgot-password" className="font-bold underline underline-offset-4">
+        <p className="mt-4 text-center">
+          <Link href="/forgot-password" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-bold text-brand hover:bg-surface-sunk">
             Forgot your password?
           </Link>
         </p>

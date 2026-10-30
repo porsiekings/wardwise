@@ -68,7 +68,7 @@ export function PhotoPicker({
             alt=""
             width={120}
             height={90}
-            className="h-[90px] w-[120px] rounded-[6px] border border-line object-cover"
+            className="h-[90px] w-[120px] rounded-[12px] border border-line object-cover"
           />
           <button type="button" className={`${secondaryButtonClass} w-auto`} onClick={() => onChange(null)}>
             Remove photo

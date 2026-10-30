@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { ActionButton } from "@/components/action-button";
 import { Field } from "@/components/field";
-import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
+import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass, chipButtonClass } from "@/components/ui";
 import { useGoTo } from "@/components/use-go-to";
 import { LEVELS } from "@/lib/students";
 import { addAllClasses, addClass, removeClass, setClassTeacher, type RecordState } from "../students/actions";
@@ -76,7 +76,7 @@ function ClassRow({ row, teachers }: { row: Row; teachers: Teacher[] }) {
             action={removeClass.bind(null, row.id)}
             label={`Remove ${row.label}`}
             pendingLabel="Removing…"
-            className={`${textButtonClass} -ml-2 font-normal`}
+            className={chipButtonClass}
           />
         </div>
       )}

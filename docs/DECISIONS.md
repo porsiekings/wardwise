@@ -138,6 +138,27 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Back: "If found, please return to" with the school name, address and phone, the school year, and "Show this card at the gate every day."
   - **Assumptions (in the approved plan):** the day pass (FR-4.5) comes with the gate in Stage 6; staff and RFID cards (FR-4.6, FR-4.7) come later; a student who leaves keeps their card record and the gate refuses them; cards don't expire each year.
   - **Accented names** print with plain letters on the card (Adébáyọ̀ becomes Adebayo), because the card font carries basic Latin letters only.
+- **28 October 2026, design stage for the signed-in pages (owner approved):**
+  - **A new stage between Stages 5 and 6.** The pages people use after signing in get the same design care as the public website. There are no new features and no changes to who can see what.
+  - **The look: a mix chosen by the owner from three previews.**
+    - From "Clear desk": the layout, calm white panels, the big brand-colour number tile, the activity timeline, and fast-to-scan lists.
+    - From "Staff room": the school-colour side menu, Unbounded headings and numbers, handwritten touches (the greeting and a "To do today" note), house-colour stripes, and chunky buttons that lift when touched.
+  - **Navigation:** a side menu on laptops, and a bottom bar on phones and tablets. Each role sees only its own places.
+  - **A real home page for each role:** dashboard numbers and a to-do note for the proprietor and admins, a class summary for teachers, a card per child for parents, and the student's own card.
+- **28 October 2026, the signed-in pages feel like an app: Option E (owner approved the direction):**
+  - **Replaces the mix above.** The owner found the mix not premium enough ("a wall of text", awkward white space, underlined links) and chose Option E, "App", from a fifth preview.
+  - **The look:**
+    - A brand-colour header with a soft gradient and a house-colour stripe; white panels with rounded corners overlap it.
+    - Lists are tappable rows with coloured icon tiles, not underlined links.
+    - Long pages are split into tabs (a student's record: Details, Parents, ID card).
+    - Forms for small jobs (add a parent, replace a card, consent) open in a sheet that slides up from the bottom.
+    - "Saved" messages drop in from the top and fade.
+  - **Navigation:**
+    - **Phones:** a floating bottom bar (Home, Students, a round "+" to add a student, ID cards, More).
+    - **Laptops:** a white side menu.
+    - Teachers get Home and My class; parents and students have no bar.
+  - **Home for admins:** students at school with a ring showing how many have cards, three number tiles, quick actions, "Needs attention" and recent activity (sign-ins left out). The numbers come from one new read-only, admins-only database function, `dashboard_summary()`, with its own database tests.
+  - Every page keeps WCAG 2.2 AA, 48px targets and keyboard focus. Every animation switches off with "reduce motion".
 
 ## Completed work (reference)
 

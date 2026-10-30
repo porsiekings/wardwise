@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Bone, CardListSkeleton, Loading } from "@/components/skeleton";
-import { cardLinkClass, primaryButtonClass } from "@/components/ui";
+import { EmptyState, Pill, Row, RowList, SectionTitle, toneClass, type Tone } from "@/components/app";
+import { PeopleIcon, PlusIcon } from "@/components/icons";
+import { Bone, Loading } from "@/components/skeleton";
+import { cardClass, primaryButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
-import { isPeopleManager, manageableRoles, roleLabel } from "@/lib/roles";
+import { isPeopleManager, manageableRoles, roleLabel, type Role } from "@/lib/roles";
+import { initials } from "@/lib/students";
 import { requireMember, schoolOrNotFound } from "../member";
-import { SchoolShell } from "../school-shell";
+import { heroButtonClass, SchoolShell } from "../school-shell";
 import { byRoleThenName, PERSON_COLUMNS, type Person } from "./people-data";
 
 export default function PeoplePage(props: PageProps<"/s/[subdomain]/people">) {
@@ -14,11 +17,9 @@ export default function PeoplePage(props: PageProps<"/s/[subdomain]/people">) {
     <Suspense
       fallback={
         <Loading label="Loading people">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
-            <Bone className="h-7 w-32" />
-            <Bone className="mt-4 h-12 w-full sm:w-56" />
-            <CardListSkeleton count={4} cardHeight="h-[76px]" />
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
+            <Bone className="h-96 w-full rounded-[24px]" />
           </div>
         </Loading>
       }
@@ -27,6 +28,12 @@ export default function PeoplePage(props: PageProps<"/s/[subdomain]/people">) {
     </Suspense>
   );
 }
+
+const GROUPS: { label: string; roles: Role[]; tone: Tone }[] = [
+  { label: "Office", roles: ["proprietor", "school_admin"], tone: "brand" },
+  { label: "Staff", roles: ["teacher", "gate_officer"], tone: "blue" },
+  { label: "Parents and students", roles: ["parent", "student"], tone: "gold" },
+];
 
 async function People({ params }: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;
@@ -40,60 +47,74 @@ async function People({ params }: { params: Promise<{ subdomain: string }> }) {
   const canManage = new Set(manageableRoles(me.role));
 
   return (
-    <SchoolShell school={school} me={me} current="people">
-      <h1 className="text-title font-bold">People</h1>
-      <p className="mt-2 text-body text-ink-muted">Everyone who can sign in to {school.short_name}&apos;s Wardwise.</p>
-      <Link href="/people/new" className={`${primaryButtonClass} mt-4 sm:w-auto`}>
-        Add a person
-      </Link>
-
+    <SchoolShell
+      school={school}
+      me={me}
+      current="people"
+      title="People"
+      subtitle={`Everyone who can sign in to ${school.short_name}'s Wardwise.`}
+      actions={
+        <Link href="/people/new" className={heroButtonClass}>
+          <PlusIcon className="h-5 w-5" />
+          Add a person
+        </Link>
+      }
+    >
       {error ? (
-        <p role="alert" className="mt-6 rounded-[6px] bg-danger-tint px-4 py-3 text-body text-danger-ink">
+        <p role="alert" className={`${cardClass} font-bold text-danger-ink`}>
           People could not be loaded. Check your internet connection and refresh the page.
         </p>
       ) : people.length <= 1 ? (
-        <p className="mt-6 rounded-[12px] bg-surface p-6 text-body">
-          It&apos;s just you so far. Choose <strong>Add a person</strong> to give your staff their accounts.
-        </p>
-      ) : null}
-
-      {!error && (
-        <ul className="mt-6 space-y-3">
-          {people.map((p) => {
-            const content = (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body font-bold">
-                    {p.full_name}
-                    {p.user_id === me.user_id && <span className="font-normal text-ink-muted"> (you)</span>}
-                  </span>
-                  <span className="block text-caption text-ink-muted [overflow-wrap:anywhere]">
-                    {roleLabel[p.role]} · {p.email ?? (p.phone ? formatPhone(p.phone) : "")}
-                  </span>
-                </span>
-                {p.status === "disabled" && (
-                  <span className="rounded-[6px] bg-danger-tint px-2 text-caption font-bold text-danger-ink">Switched off</span>
-                )}
-                {p.status === "active" && p.must_change_password && (
-                  <span className="rounded-[6px] bg-warning-tint px-2 text-caption font-bold text-warning-ink">
-                    Not signed in yet
-                  </span>
-                )}
-              </>
-            );
-            return (
-              <li key={p.user_id}>
-                {canManage.has(p.role) ? (
-                  <Link href={`/people/${p.user_id}`} className={`${cardLinkClass} flex items-center gap-3`}>
-                    {content}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-3 rounded-[12px] bg-surface p-4 shadow-sm">{content}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className={cardClass}>
+          <EmptyState
+            title="It's just you so far"
+            icon={<PeopleIcon />}
+            action={
+              <Link href="/people/new" className={primaryButtonClass}>
+                Add a person
+              </Link>
+            }
+          >
+            Give your staff their own accounts.
+          </EmptyState>
+        </div>
+      ) : (
+        GROUPS.map((g, gi) => {
+          const list = people.filter((p) => g.roles.includes(p.role));
+          if (!list.length) return null;
+          return (
+            <section key={g.label}>
+              {gi > 0 ? <SectionTitle>{g.label}</SectionTitle> : <h2 className="sr-only">{g.label}</h2>}
+              <RowList>
+                {list.map((p) => (
+                  <Row
+                    key={p.user_id}
+                    href={canManage.has(p.role) && p.user_id !== me.user_id ? `/people/${p.user_id}` : undefined}
+                    lead={
+                      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-[14px] ${toneClass(g.tone)}`} aria-hidden>
+                        {initials(p.full_name)}
+                      </span>
+                    }
+                    title={
+                      <>
+                        {p.full_name}
+                        {p.user_id === me.user_id && <span className="font-normal text-ink-muted"> (you)</span>}
+                      </>
+                    }
+                    detail={`${roleLabel[p.role]} · ${p.email ?? (p.phone ? formatPhone(p.phone) : "")}`}
+                    trail={
+                      p.status === "disabled" ? (
+                        <Pill tone="red">Switched off</Pill>
+                      ) : p.must_change_password ? (
+                        <Pill tone="gold">Not signed in yet</Pill>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </RowList>
+            </section>
+          );
+        })
       )}
     </SchoolShell>
   );

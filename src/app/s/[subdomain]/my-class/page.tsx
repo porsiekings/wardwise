@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { EmptyState, Row, RowList, SectionTitle } from "@/components/app";
+import { ClassesIcon, StudentsIcon } from "@/components/icons";
 import { Suspense } from "react";
 import { Bone, CardListSkeleton, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
@@ -15,7 +17,7 @@ export default function MyClassPage(props: PageProps<"/s/[subdomain]/my-class">)
     <Suspense
       fallback={
         <Loading label="Loading your class">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
+          <div className="app-hero h-48" />
           <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
             <Bone className="h-7 w-40" />
             <CardListSkeleton count={6} cardHeight="h-[80px]" />
@@ -57,38 +59,46 @@ async function MyClass({ params }: { params: Promise<{ subdomain: string }> }) {
   const photos = await signStudentPhotos(pupils.map((p) => p.photo_path ?? ""));
 
   return (
-    <SchoolShell school={school} me={me} current="my-class">
-      <h1 className="text-title font-bold">My class</h1>
+    <SchoolShell
+      school={school}
+      me={me}
+      current="my-class"
+      title="My class"
+      subtitle={classes.length ? classes.map((c) => classLabel(c.level, c.arm)).join(", ") : undefined}
+    >
       {classes.length === 0 ? (
-        <p className={`${cardClass} mt-6 text-body`}>
-          You&apos;re not a class teacher this school year yet. Your school admin chooses class teachers on the Classes
-          page.
-        </p>
+        <div className={cardClass}>
+          <EmptyState title="No class yet" icon={<ClassesIcon />}>
+            Your school admin chooses class teachers on the Classes page.
+          </EmptyState>
+        </div>
       ) : (
-        classes.map((c) => {
+        classes.map((c, ci) => {
           const list = pupils.filter((p) => p.class_id === c.id);
+          const heading = `${classLabel(c.level, c.arm)} · ${list.length === 1 ? "1 student" : `${list.length} students`}`;
           return (
-            <section key={c.id} className="mt-6">
-              <h2 className="text-heading font-bold">
-                {classLabel(c.level, c.arm)}{" "}
-                <span className="font-normal text-ink-muted">
-                  ({list.length === 1 ? "1 student" : `${list.length} students`})
-                </span>
-              </h2>
+            <section key={c.id}>
+              {ci === 0 ? <h2 className="sr-only">{heading}</h2> : <SectionTitle>{heading}</SectionTitle>}
               {list.length === 0 ? (
-                <p className={`${cardClass} mt-3 text-body`}>No students in this class yet.</p>
+                <div className={cardClass}>
+                  <EmptyState title="No students in this class yet" icon={<StudentsIcon />} />
+                </div>
               ) : (
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {list.map((p) => (
-                    <li key={p.id} className={`${cardClass} flex items-center gap-3`}>
-                      <Avatar name={p.full_name} url={p.photo_path ? photos[p.photo_path] : null} />
-                      <span className="min-w-0">
-                        <span className="block text-body font-bold [overflow-wrap:anywhere]">{p.full_name}</span>
-                        <span className="block text-caption text-ink-muted">{p.admission_no}</span>
-                      </span>
+                <RowList>
+                  {ci === 0 && (
+                    <li className="px-3 pb-1 pt-2 text-caption font-bold text-ink-muted" aria-hidden>
+                      {heading}
                     </li>
+                  )}
+                  {list.map((p, i) => (
+                    <Row
+                      key={p.id}
+                      lead={<Avatar name={p.full_name} url={p.photo_path ? photos[p.photo_path] : null} tone={i} />}
+                      title={p.full_name}
+                      detail={p.admission_no}
+                    />
                   ))}
-                </ul>
+                </RowList>
               )}
             </section>
           );

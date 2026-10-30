@@ -37,7 +37,7 @@ test.describe("school web addresses", () => {
     }
     // A school's /sign-in is that school's own staff sign-in, never the owner console's.
     await page.goto(at(`samdeb.${ROOT}`, "/sign-in"));
-    await expect(page.getByText("For Samdeb staff.")).toBeVisible();
+    await expect(page.getByText("Sign in to Samdeb on Wardwise.")).toBeVisible();
     await expect(page.getByText("For the Wardwise platform owner only.")).toHaveCount(0);
   });
 });

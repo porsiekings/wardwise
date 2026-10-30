@@ -13,11 +13,13 @@ async function asAdmin(page: Page, path: string) {
   await page.goto(at(NORTH, path));
 }
 
-async function search(page: Page, text: string, status?: string) {
-  await page.goto(at(NORTH, "/students"));
-  await page.getByRole("searchbox", { name: "Find a student" }).fill(text);
-  if (status) await page.getByLabel("Status").selectOption({ label: status });
-  await page.getByRole("button", { name: "Search" }).click();
+/** Searches the way a person does: type, then press Enter (leavers included when asked). */
+async function search(page: Page, text: string, includeLeavers = false) {
+  await page.goto(at(NORTH, includeLeavers ? "/students?status=all" : "/students"));
+  const box = page.getByRole("searchbox", { name: "Find a student" });
+  await box.fill(text);
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=/);
 }
 
 test.describe("student records", () => {
@@ -34,16 +36,18 @@ test.describe("student records", () => {
     await page.getByLabel("Class").selectOption({ label: "JSS 1A" });
     await page.getByText("Male", { exact: true }).click();
     await page.getByRole("button", { name: "Add student" }).click();
-    await expect(page.getByText("Student added. Now add their parent or guardian.")).toBeVisible();
+    await expect(page.getByText("Student added. Now add their parent.")).toBeVisible();
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 
-    // The parent form is open while there is no parent yet.
-    await page.getByRole("textbox", { name: /^Phone number/ }).fill(phone);
-    await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`Parent of ${id}`);
-    await page.getByRole("combobox", { name: /^Relationship/ }).fill("Father");
-    await page.getByRole("button", { name: "Add parent" }).click();
+    // The "Add a parent" sheet opens by itself for a new student.
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("textbox", { name: /^Phone number/ }).fill(phone);
+    await sheet.getByRole("textbox", { name: "Full name", exact: true }).fill(`Parent of ${id}`);
+    await sheet.getByRole("combobox", { name: /^Relationship/ }).fill("Father");
+    await sheet.getByRole("button", { name: "Add parent" }).click();
     await expect(page.getByText("Parent added.")).toBeVisible();
-    await expect(page.getByText("Main contact", { exact: true })).toBeVisible();
+    await expect(page.getByText("Father · main contact")).toBeVisible();
 
     for (const q of [name.split(" ").slice(-1)[0], admission, phone]) {
       await search(page, q);
@@ -62,7 +66,7 @@ test.describe("student records", () => {
 
     await search(page, "Setup Chidi North");
     await expect(page.getByText(/No students match/)).toBeVisible();
-    await search(page, "Setup Chidi North", "Everyone");
+    await search(page, "Setup Chidi North", true);
     await expect(page.getByRole("link", { name: /Setup Chidi North/ })).toContainText("Withdrawn");
   });
 
@@ -78,13 +82,14 @@ test.describe("student records", () => {
   test("brothers and sisters share one parent record", async ({ page }) => {
     await asAdmin(page, "/students");
     await search(page, "0800 000 3001");
-    await expect(page.getByRole("link", { name: /Setup Tolu North/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Setup Femi North/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Setup Tolu North/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Setup Femi North/ })).toBeVisible();
     await page.getByRole("link", { name: /Setup Tolu North/ }).click();
-    await page.getByRole("link", { name: "Setup Mother North" }).click();
+    await page.getByRole("tab", { name: /^Parents/ }).click();
+    await page.getByRole("link", { name: /^Setup Mother North/ }).click();
     await expect(page.getByRole("heading", { name: "Children at the school" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Setup Femi North", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Setup Tolu North", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Setup Femi North/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Setup Tolu North/ })).toBeVisible();
   });
 });
 
@@ -145,7 +150,7 @@ test.describe("who sees which students", () => {
   test("a teacher sees only the class they lead, and no student records", async ({ page }) => {
     await signInAtSchool(page, person("north", "teacher"));
     await page.getByRole("link", { name: "My class" }).first().click();
-    await expect(page.getByRole("heading", { name: /JSS 1A/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /JSS 1A/ })).toBeAttached();
     await expect(page.getByText("Setup Tolu North")).toBeVisible();
     await expect(page.getByText("Setup Chidi North")).toHaveCount(0);
     await expect(page.getByText("Setup Femi North")).toHaveCount(0);

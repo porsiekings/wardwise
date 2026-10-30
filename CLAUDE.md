@@ -79,6 +79,7 @@ It grows into student records, attendance, portals, academics and fees, followin
 | 3 | Public website pages per school (homepage with motto, about, admissions, contact) plus a simple editor |
 | 4 | Students and guardians, spreadsheet import |
 | 5 | ID cards and QR tokens, bulk print PDF, reissue |
+| 5b | Design of the signed-in pages: new navigation, role home pages, every page restyled (DECISIONS, 28 October 2026) |
 | 6 | Gate check-in and check-out (camera, handheld scanner, manual) |
 | 7 | Parent notifications (sandbox WhatsApp, SMS fallback, templates, delivery tracking) |
 | 8 | Attendance and reports (Excel and PDF) |

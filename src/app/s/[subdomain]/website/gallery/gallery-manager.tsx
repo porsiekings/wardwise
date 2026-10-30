@@ -64,7 +64,7 @@ export function GalleryManager({ subdomain, photos, publicBase }: { subdomain: s
                 alt={p.caption}
                 width={400}
                 height={300}
-                className="aspect-[4/3] w-full rounded-[6px] object-cover"
+                className="aspect-[4/3] w-full rounded-[12px] object-cover"
               />
               <p className="text-body font-bold">{p.caption}</p>
               <div className="grid grid-cols-2 gap-2">

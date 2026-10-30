@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Toast } from "@/components/app-client";
+import { PlusIcon } from "@/components/icons";
 import { Suspense } from "react";
 import { CardListSkeleton, Loading } from "@/components/skeleton";
-import { cardLinkClass, primaryButtonClass, textButtonClass } from "@/components/ui";
+import { cardLinkClass } from "@/components/ui";
 import { shortDate } from "@/lib/website";
-import { SchoolShell } from "../../school-shell";
+import { heroButtonClass, SchoolShell } from "../../school-shell";
 import { requireWebsiteEditor } from "../editor";
 
 type Row = { id: string; title: string; status: "draft" | "published"; published_at: string | null; updated_at: string };
@@ -13,8 +15,8 @@ export default function NewsEditorList(props: PageProps<"/s/[subdomain]/website/
     <Suspense
       fallback={
         <Loading label="Loading news">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <CardListSkeleton count={4} cardHeight="h-[76px]" />
           </div>
         </Loading>
@@ -42,21 +44,10 @@ async function List({
     .order("updated_at", { ascending: false });
   const posts = (data as Row[] | null) ?? [];
   return (
-    <SchoolShell school={school} me={me} current="website">
-      <Link href="/website" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to your website
-      </Link>
-      <h1 className="text-title font-bold">News and events</h1>
-      {query.saved === "deleted" && (
-        <p role="status" className="mt-4 rounded-[6px] bg-success-tint px-4 py-3 text-body text-success-ink">
-          The post is deleted.
-        </p>
-      )}
-      <Link href="/website/news/new" className={`${primaryButtonClass} mt-4 sm:w-auto`}>
-        Write a new post
-      </Link>
+    <SchoolShell school={school} me={me} current="website" title="News and events" back={{ href: "/website", label: "Back to your website" }} actions={<Link href="/website/news/new" className={heroButtonClass}><PlusIcon className="h-5 w-5" />Write a post</Link>}>
+      {query.saved === "deleted" && <Toast message="The post is deleted." />}
       {error ? (
-        <p role="alert" className="mt-6 rounded-[6px] bg-danger-tint px-4 py-3 text-body text-danger-ink">
+        <p role="alert" className="mt-6 rounded-[12px] bg-danger-tint px-4 py-3 text-body text-danger-ink">
           News could not be loaded. Refresh the page to try again.
         </p>
       ) : posts.length === 0 ? (
@@ -75,7 +66,7 @@ async function List({
                   </span>
                 </span>
                 {p.status === "draft" && (
-                  <span className="rounded-[6px] bg-warning-tint px-2 text-caption font-bold text-warning-ink">Draft</span>
+                  <span className="rounded-[12px] bg-warning-tint px-2 text-caption font-bold text-warning-ink">Draft</span>
                 )}
               </Link>
             </li>

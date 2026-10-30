@@ -64,6 +64,18 @@ Font: **Atkinson Hyperlegible**, falling back to Roboto, then system-ui. Self-ho
 
 Spacing: 4, 8, 12, 16, 24, 32px. Radius: 6, 12, 20px, and round. Tap sizes: 48px minimum, 64px at the gate. Gate photo: 120px.
 
+## Signed-in pages: the "App" style (Option E, DECISIONS 28 October 2026)
+
+- **Frame:** a brand-colour header (soft gradient, 5px house-colour stripe) holds the page title and its main buttons. White panels overlap it from below (radius 24px, `shadow-panel`).
+- **Navigation:**
+  - **Phones and tablets:** a floating bottom bar with Home, Students, a round "+", ID cards and More. Pages leave room for it at the bottom.
+  - **Laptops (1024px+):** a white side menu; the current page is a brand-colour pill.
+- **Lists:** tappable rows with a coloured icon tile or initials, a short detail line and a chevron. No underlined links.
+- **Long records:** tabs with a sliding highlight. **Small jobs:** a sheet that slides up (a centred panel from 640px). **Saved:** a dark toast that drops in and fades after 6 seconds.
+- **Tints for tiles and pills:** brand, gold `#fff4db`/`#7a4b00`, blue `#e8effc`/`#1e4fb8`, red `#fdecea`/`#a3201a`, purple `#f1ebfd`/`#5b21b6`.
+- **Motion:** pages rise 10px and fade in; buttons shrink slightly when pressed. Nothing moves sideways (no sideways scroll), and "reduce motion" turns it all off.
+- Shared pieces live in `src/components/app.tsx`, `app-client.tsx`, `icons.tsx` and `ui.ts`.
+
 ## Gate result states (all must exist)
 
 | # | State | Colour | Headline | Recorded? | Ends |

@@ -20,8 +20,8 @@ async function addTeacher(page: Page, name: string, login: string) {
 test.describe("signing in", () => {
   test("the sign-in page wears the school's colours; a wrong password gets one plain message", async ({ page }) => {
     await page.goto(at(schoolHost("north"), "/sign-in"));
-    await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(6, 95, 70)");
-    await expect(page.getByText("For North staff.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toHaveCSS("background-color", "rgb(6, 95, 70)");
+    await expect(page.getByText("Sign in to North on Wardwise.")).toBeVisible();
     await page.getByLabel("Email or phone number").fill(person("north", "teacher").login);
     await page.getByLabel("Password").fill("wrong-password-1");
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -30,7 +30,7 @@ test.describe("signing in", () => {
 
   test("a teacher signs in and sees the teacher's home, without the admin tools", async ({ page }) => {
     await signInAtSchool(page, person("north", "teacher"));
-    await expect(page.getByText("Signed in as Teacher at E2E North College.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Tayo");
     await expect(page.getByRole("link", { name: "People" })).toHaveCount(0);
     await page.goto(at(schoolHost("north"), "/people"));
     await expect(page).toHaveURL(at(schoolHost("north"), "/home"));
@@ -38,7 +38,7 @@ test.describe("signing in", () => {
 
   test("a gate officer signs in with a phone number, written the everyday way", async ({ page }) => {
     await signInAtSchool(page, person("north", "gate"), "0800 000 0101");
-    await expect(page.getByText("Signed in as Gate officer")).toBeVisible();
+    await expect(page.getByText("The gate screen is on its way")).toBeVisible();
   });
 
   test("someone from another school gets the same message as a wrong password", async ({ page }) => {
@@ -85,7 +85,7 @@ test.describe("managing people", () => {
     await theirs.getByLabel("Type it again").fill("lagosclass2026");
     await theirs.getByRole("button", { name: "Save password" }).click();
     await expect(theirs.getByText("Your new password is saved.")).toBeVisible();
-    await expect(theirs.getByRole("heading", { name: `Welcome, ${name}` })).toBeVisible();
+    await expect(theirs.getByRole("heading", { level: 1 })).toContainText(name.split(" ")[0]);
     await theirs.close();
 
     await page.goto(at(schoolHost("north"), "/audit"));
@@ -109,7 +109,7 @@ test.describe("managing people", () => {
     await theirs.getByLabel("New password").fill("leavingsoon2026");
     await theirs.getByLabel("Type it again").fill("leavingsoon2026");
     await theirs.getByRole("button", { name: "Save password" }).click();
-    await expect(theirs.getByRole("heading", { name: `Welcome, ${name}` })).toBeVisible();
+    await expect(theirs.getByRole("heading", { level: 1 })).toContainText(name.split(" ")[0]);
 
     // The admin switches them off.
     await page.getByRole("link", { name: "See their account" }).click();
@@ -131,7 +131,8 @@ test.describe("managing people", () => {
 
   test("a school admin can't change the proprietor's account", async ({ page }) => {
     await signInAtSchool(page, person("north", "admin"));
-    await page.getByRole("link", { name: "People" }).first().click();
+    // On phones People sits in the More menu, so go there directly.
+    await page.goto(at(schoolHost("north"), "/people"));
     await expect(page.getByRole("link", { name: /Nora Proprietor/ })).toHaveCount(0);
     await expect(page.getByText("Nora Proprietor")).toBeVisible();
   });
@@ -199,7 +200,7 @@ test("the platform owner sets a new school's proprietor, who signs in at the sch
   await theirs.getByLabel("New password").fill("proprietor2026");
   await theirs.getByLabel("Type it again").fill("proprietor2026");
   await theirs.getByRole("button", { name: "Save password" }).click();
-  await expect(theirs.getByText("Signed in as Proprietor")).toBeVisible();
+  await expect(theirs.getByRole("heading", { level: 1 })).toContainText("Pat");
   await theirs.goto(at(`${sub}.localhost`, "/audit"));
   await expect(theirs.getByText("Wardwise platform owner made Pat Owner-Made the proprietor")).toBeVisible();
   await expect(theirs.getByText("by the Wardwise platform owner").first()).toBeVisible();

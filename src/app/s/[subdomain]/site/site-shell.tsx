@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import { Caveat, Unbounded } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { caveat, unbounded } from "@/lib/brand-fonts";
 import { formatPhone } from "@/lib/login-id";
 import { ACCENTS } from "@/lib/website-sections";
 import { photoUrl, type Site } from "@/lib/website";
@@ -9,11 +9,6 @@ import "./site.css";
 
 // The public school website's frame (Version 4 design). Fonts are downloaded at build
 // time and served from our own site, so nothing loads from Google when people visit.
-// One weight only: a single small file instead of the full variable font (about 50 KB).
-const unbounded = Unbounded({ subsets: ["latin"], weight: "700", variable: "--font-unbounded", display: "swap" });
-// The handwriting font only dresses small notes and captions, so it never delays the first
-// screen: no preload, and it is used only if it arrives quickly (the system font stays otherwise).
-const caveat = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-caveat", display: "optional", preload: false });
 
 export type SiteSection = "home" | "about" | "admissions" | "news" | "gallery" | "contact";
 

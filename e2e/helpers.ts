@@ -36,7 +36,8 @@ export async function signInAtSchool(page: Page, who: TestPerson, login = who.lo
   await page.getByLabel("Email or phone number").fill(login);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: `Welcome, ${who.name}` })).toBeVisible();
+  await expect(page).toHaveURL(/\/home/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(who.name.split(" ")[0]);
 }
 
 export async function noSidewaysScroll(page: Page) {

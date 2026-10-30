@@ -4,7 +4,7 @@ import { useActionState, useId, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/action-button";
 import { Field, TemporaryPassword } from "@/components/field";
-import { cardClass, errorClass, hintClass, inputClass, primaryButtonClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
+import { errorClass, hintClass, inputClass, primaryButtonClass, secondaryButtonClass, chipButtonClass, choiceClass } from "@/components/ui";
 import { useGoTo } from "@/components/use-go-to";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { capitalise, RELATIONSHIPS, statusLabel, STATUSES, type StudentStatus } from "@/lib/students";
@@ -66,7 +66,7 @@ export function PhotoControls({ studentId, hasPhoto }: { studentId: string; hasP
           action={removeStudentPhoto.bind(null, studentId)}
           label="Remove photo"
           pendingLabel="Removing…"
-          className={`${textButtonClass} font-normal`}
+          className={chipButtonClass}
         />
       )}
       {error && (
@@ -96,14 +96,14 @@ export function GuardianActions({
           action={makeMainContact.bind(null, studentId, guardianId)}
           label={`Make ${name} the main contact`}
           pendingLabel="Saving…"
-          className={`${textButtonClass} -ml-2 font-normal`}
+          className={chipButtonClass}
         />
       )}
       <ActionButton
         action={unlinkGuardian.bind(null, studentId, guardianId)}
         label={`Remove ${name} from this student`}
         pendingLabel="Removing…"
-        className={`${textButtonClass} -ml-2 font-normal`}
+        className={chipButtonClass}
       />
     </div>
   );
@@ -142,7 +142,7 @@ export function LinkGuardianForm({ studentId, first }: { studentId: string; firs
       </div>
       {!first && (
         <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body">
-          <input type="checkbox" name="is_primary" value="yes" className="h-5 w-5 accent-[var(--color-ink)]" />
+          <input type="checkbox" name="is_primary" value="yes" className="h-5 w-5 accent-[var(--color-brand)]" />
           Make them the main contact
         </label>
       )}
@@ -164,9 +164,9 @@ export function StatusForm({ studentId, status }: { studentId: string; status: S
           {STATUSES.map((s) => (
             <label
               key={s}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-body transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-surface-sunk"
+              className={choiceClass}
             >
-              <input type="radio" name="status" value={s} defaultChecked={s === status} className="h-5 w-5 accent-[var(--color-ink)]" />
+              <input type="radio" name="status" value={s} defaultChecked={s === status} className="h-5 w-5 accent-[var(--color-brand)]" />
               {statusLabel[s]}
             </label>
           ))}
@@ -223,11 +223,3 @@ export function GiveLoginForm({
   );
 }
 
-export function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className={`${cardClass} mt-6`}>
-      <h2 className="text-heading font-bold">{title}</h2>
-      {children}
-    </section>
-  );
-}

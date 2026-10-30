@@ -1,8 +1,8 @@
-import Link from "next/link";
+import { Toast } from "@/components/app-client";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormSkeleton, Loading } from "@/components/skeleton";
-import { textButtonClass } from "@/components/ui";
+import { cardClass } from "@/components/ui";
 import { SchoolShell } from "../../../school-shell";
 import { photoBase, requireWebsiteEditor } from "../../editor";
 import { NewsForm, type NewsValues } from "../news-form";
@@ -19,8 +19,8 @@ export default function EditNewsPage(props: PageProps<"/s/[subdomain]/website/ne
     <Suspense
       fallback={
         <Loading label="Loading the post">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <FormSkeleton fields={3} />
           </div>
         </Loading>
@@ -50,22 +50,16 @@ async function Edit({
   const post = data as NewsValues & { event_date: string | null; image_alt: string | null };
   const saved = typeof query.saved === "string" ? SAVED[query.saved] : undefined;
   return (
-    <SchoolShell school={school} me={me} current="website">
-      <Link href="/website/news" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to news
-      </Link>
-      <h1 className="text-title font-bold">{post.status === "published" ? "Edit published post" : "Edit draft"}</h1>
-      {saved && (
-        <p role="status" className="mt-4 rounded-[6px] bg-success-tint px-4 py-3 text-body text-success-ink">
-          {saved}
-        </p>
-      )}
-      <NewsForm
-        subdomain={subdomain}
-        postId={postId}
-        publicBase={photoBase()}
-        initial={{ ...post, event_date: post.event_date ?? "", image_alt: post.image_alt ?? "" }}
-      />
+    <SchoolShell school={school} me={me} current="website" title={`${post.status === "published" ? "Edit published post" : "Edit draft"}`} back={{ href: "/website/news", label: "Back to news" }}>
+      {saved && <Toast message={saved} />}
+      <div className={cardClass}>
+        <NewsForm
+          subdomain={subdomain}
+          postId={postId}
+          publicBase={photoBase()}
+          initial={{ ...post, event_date: post.event_date ?? "", image_alt: post.image_alt ?? "" }}
+          />
+      </div>
     </SchoolShell>
   );
 }

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { Toast } from "@/components/app-client";
 import { Bone, CardListSkeleton, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
 import { classLabel } from "@/lib/students";
 import { SchoolShell } from "../school-shell";
-import { SavedNotice, showDate } from "../students/parts";
+import { showDate } from "../students/parts";
 import { currentClasses, requireRecordsManager } from "../students/records";
 import { AddAllClasses, AddClassForm, ClassList } from "./class-list";
 import { YearForm } from "./year-form";
@@ -20,8 +21,8 @@ export default function ClassesPage(props: PageProps<"/s/[subdomain]/classes">) 
     <Suspense
       fallback={
         <Loading label="Loading classes">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <Bone className="h-7 w-40" />
             <Bone className="mt-6 h-28 w-full rounded-[12px]" />
             <CardListSkeleton count={4} cardHeight="h-[76px]" />
@@ -66,13 +67,11 @@ async function Classes({
   const termRows = (terms as { number: number; starts_on: string; ends_on: string }[] | null) ?? [];
 
   return (
-    <SchoolShell school={school} me={me} current="classes">
-      <h1 className="text-title font-bold">Classes</h1>
-      <p className="mt-2 text-body text-ink-muted">The school year, its terms, and every class with its class teacher.</p>
-      <SavedNotice messages={SAVED} saved={query.saved} />
+    <SchoolShell school={school} me={me} current="classes" title="Classes" subtitle="The school year, its terms, and every class with its class teacher.">
+      {typeof query.saved === "string" && SAVED[query.saved] && <Toast message={SAVED[query.saved]} />}
 
       {!year ? (
-        <section className={`${cardClass} mt-6`}>
+        <section className={cardClass}>
           <h2 className="text-heading font-bold">Set up your school year</h2>
           <p className="mt-2 text-body text-ink-muted">Start here. Classes and students belong to a school year.</p>
           <YearForm initial={{ ...suggestedYear(), terms: [] }} />

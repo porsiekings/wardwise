@@ -14,14 +14,14 @@ type Values = Record<
 export function Saved({ state }: { state: EditorState }) {
   if (state.notice) {
     return (
-      <p role="status" className="rounded-[6px] bg-success-tint px-4 py-3 text-body text-success-ink">
+      <p role="status" className="rounded-[12px] bg-success-tint px-4 py-3 text-body text-success-ink">
         {state.notice}
       </p>
     );
   }
   if (state.error) {
     return (
-      <div role="alert" className="rounded-[6px] bg-danger-tint px-4 py-3 text-body text-danger-ink">
+      <div role="alert" className="rounded-[12px] bg-danger-tint px-4 py-3 text-body text-danger-ink">
         <p className="font-bold">{state.error}</p>
         {state.errors && (
           <ul className="mt-2 list-disc pl-5">

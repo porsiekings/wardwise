@@ -150,10 +150,10 @@ export function SectionEditor({
                     {Object.entries(HOUSE_COLOURS).map(([key, c]) => (
                       <label
                         key={key}
-                        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-[6px] border border-line-strong bg-surface px-2 text-caption font-bold has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-ink"
+                        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-line-strong bg-surface px-2 text-caption font-bold has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-ink"
                       >
                         <input type="radio" name={`colour-${i}`} value={key} checked={value === key} onChange={() => update(i, f.name, key)} className="sr-only" />
-                        <span aria-hidden className="h-6 w-6 shrink-0 rounded-[6px] border border-ink" style={{ background: c.fill }} />
+                        <span aria-hidden className="h-6 w-6 shrink-0 rounded-[12px] border border-ink" style={{ background: c.fill }} />
                         {c.label}
                       </label>
                     ))}

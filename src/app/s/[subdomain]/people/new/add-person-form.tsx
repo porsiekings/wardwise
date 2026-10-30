@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Field, TemporaryPassword } from "@/components/field";
-import { errorClass, inputClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
+import { errorClass, inputClass, primaryButtonClass, secondaryButtonClass, choiceClass } from "@/components/ui";
 import { roleLabel, type Role } from "@/lib/roles";
 import { addPerson, type FormState } from "../../actions";
 
@@ -45,9 +45,9 @@ export function AddPersonForm({ roles }: { roles: Role[] }) {
           {roles.map((r) => (
             <label
               key={r}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-body transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-surface-sunk"
+              className={choiceClass}
             >
-              <input type="radio" name="role" value={r} required className="h-5 w-5 accent-[var(--color-ink)]" />
+              <input type="radio" name="role" value={r} required className="h-5 w-5 accent-[var(--color-brand)]" />
               {roleLabel[r]}
             </label>
           ))}

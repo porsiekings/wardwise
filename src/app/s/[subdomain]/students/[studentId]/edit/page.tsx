@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { textButtonClass } from "@/components/ui";
+import { cardClass } from "@/components/ui";
 import { classLabel, type StudentRecord } from "@/lib/students";
 import { SchoolShell } from "../../../school-shell";
 import { updateStudent } from "../../actions";
@@ -14,8 +13,8 @@ export default function EditStudentPage(props: PageProps<"/s/[subdomain]/student
     <Suspense
       fallback={
         <Loading label="Loading the form">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <Bone className="h-7 w-48" />
             <FormSkeleton fields={5} />
           </div>
@@ -46,24 +45,22 @@ async function EditStudent({ params }: { params: Promise<{ subdomain: string; st
   }
 
   return (
-    <SchoolShell school={school} me={me} current="students">
-      <Link href={`/students/${s.id}`} className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to {s.full_name}
-      </Link>
-      <h1 className="text-title font-bold">Edit details</h1>
-      <StudentForm
-        action={updateStudent.bind(null, s.id)}
-        classes={options}
-        initial={{
-          full_name: s.full_name,
-          admission_no: s.admission_no,
-          class_id: s.class_id ?? "",
-          gender: s.gender ?? "",
-          date_of_birth: s.date_of_birth ?? "",
-          admission_date: s.admission_date ?? "",
-        }}
-        submitLabel="Save details"
-      />
+    <SchoolShell school={school} me={me} current="students" title="Edit details" back={{ href: `/students/${s.id}`, label: `Back to ${s.full_name}` }}>
+      <div className={cardClass}>
+        <StudentForm
+          action={updateStudent.bind(null, s.id)}
+          classes={options}
+          initial={{
+            full_name: s.full_name,
+            admission_no: s.admission_no,
+            class_id: s.class_id ?? "",
+            gender: s.gender ?? "",
+            date_of_birth: s.date_of_birth ?? "",
+            admission_date: s.admission_date ?? "",
+          }}
+          submitLabel="Save details"
+          />
+      </div>
     </SchoolShell>
   );
 }

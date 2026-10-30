@@ -93,7 +93,7 @@ test.beforeAll(async ({ browser }) => {
         const student = await page.getByRole("link", { name: /Setup Tolu North/ }).getAttribute("href");
         ids.studentId = student!.split("/").pop()!;
         await page.goto(at(NORTH, student!));
-        const guardian = await page.getByRole("link", { name: "Setup Mother North" }).getAttribute("href");
+        const guardian = await page.locator('a[href*="/guardians/"]').first().getAttribute("href");
         ids.guardianId = guardian!.split("/").pop()!;
       }
     }
@@ -167,10 +167,22 @@ async function layoutProblems(page: Page) {
       if (r.left < -1 || r.right > vw + 1) problems.push(`${describe(el)} is cut off at the edge`);
     }
 
+    // The phone bottom bar floats over the page on purpose, so it isn't an overlap. What matters
+    // is that the page leaves room below its last line, so everything can scroll clear of the bar.
+    const bar = document.querySelector("[data-app-bar]");
+    const inBar = (el: Element) => bar !== null && bar.contains(el);
+    const main = document.querySelector("main");
+    if (bar && main && isVisible(bar)) {
+      const room = parseFloat(getComputedStyle(main).paddingBottom);
+      const barHeight = bar.getBoundingClientRect().height;
+      if (room < barHeight) problems.push(`the page leaves ${room}px below its content, but the bottom bar is ${Math.round(barHeight)}px tall`);
+    }
+
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i], b = items[j];
         if (a.contains(b) || b.contains(a)) continue;
+        if (inBar(a) !== inBar(b)) continue;
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
         const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);

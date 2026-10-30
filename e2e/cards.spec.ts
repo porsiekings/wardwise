@@ -38,10 +38,10 @@ test.describe("ID cards", () => {
     const make = page.getByRole("button", { name: /^Make cards for/ });
     if (await make.isVisible()) {
       await make.click();
-      await expect(page.getByText(/ready to print|already has a card/)).toBeVisible();
+      await expect(page.getByText(/Ready to print|already has a card/)).toBeVisible();
     }
 
-    await page.getByRole("radio", { name: "One class" }).check();
+    await page.getByRole("radio", { name: /^One class/ }).check();
     await page.getByLabel(/^Class/).selectOption({ label: "JSS 1A" });
     await page.getByRole("radio", { name: /^A4 paper/ }).check();
     const [download] = await Promise.all([
@@ -61,6 +61,7 @@ test.describe("ID cards", () => {
   test("one card prints at real card size, front then back", async ({ page }) => {
     await asAdmin(page, "/students");
     await openStudent(page, "Setup Tolu North");
+    await page.getByRole("tab", { name: "ID card" }).click();
     const href = await page.getByRole("link", { name: "Card printer size" }).getAttribute("href");
     const res = await fetchInPage(page, href!);
     expect(res.type).toBe("application/pdf");
@@ -75,14 +76,16 @@ test.describe("ID cards", () => {
   test("a lost card is blocked at once and replaced, with the reason kept", async ({ page }) => {
     await asAdmin(page, "/students");
     await openStudent(page, "Setup Femi North");
-    await expect(page.getByText(/Working card since/)).toBeVisible();
-    await page.getByText("Lost, damaged or stolen? Replace the card").click();
-    await page.getByRole("radio", { name: "Lost" }).check();
-    await page.getByRole("button", { name: "Block the old card and make a new one" }).click();
-    await expect(page.getByText("The old card is blocked and no longer works. The new card is ready to print.")).toBeVisible();
+    await page.getByRole("tab", { name: "ID card" }).click();
+    await expect(page.getByText(/Working since/)).toBeVisible();
+    await page.getByRole("button", { name: "Replace card" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "Lost" }).check();
+    await sheet.getByRole("button", { name: "Block the old card and make a new one" }).click();
+    await expect(page.getByText("Old card blocked. The new card is ready to print.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Earlier cards (blocked)" })).toBeVisible();
     await expect(page.getByText(/blocked .*: lost/).first()).toBeVisible();
-    await expect(page.getByText(/Not printed yet\./)).toBeVisible();
+    await expect(page.getByText(/not printed yet/)).toBeVisible();
 
     await page.goto(at(NORTH, "/audit"));
     await expect(page.getByText("Ade Admin blocked Setup Femi North's ID card (lost) and made a new one").first()).toBeVisible();

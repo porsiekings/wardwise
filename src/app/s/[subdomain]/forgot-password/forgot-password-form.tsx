@@ -10,7 +10,7 @@ export function ForgotPasswordForm() {
 
   if (state.notice) {
     return (
-      <p role="status" className="mt-6 rounded-[6px] bg-success-tint px-4 py-3 text-body text-success-ink">
+      <p role="status" className="mt-6 rounded-[12px] bg-success-tint px-4 py-3 text-body text-success-ink">
         {state.notice}
       </p>
     );

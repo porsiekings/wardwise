@@ -304,7 +304,7 @@ export async function linkGuardian(studentId: string, _prev: RecordState, form: 
     p_is_primary: form.get("is_primary") === "yes",
   });
   if (error) return { error: explain(error) };
-  return { goTo: `/students/${studentId}?saved=parent` };
+  return { goTo: `/students/${studentId}?saved=parent&tab=parents` };
 }
 
 export async function unlinkGuardian(studentId: string, guardianId: string): Promise<RecordState> {
@@ -334,7 +334,7 @@ export async function unlinkGuardian(studentId: string, guardianId: string): Pro
         .eq("guardian_id", next[0].guardian_id);
     }
   }
-  return { goTo: `/students/${studentId}?saved=unlinked` };
+  return { goTo: `/students/${studentId}?saved=unlinked&tab=parents` };
 }
 
 export async function makeMainContact(studentId: string, guardianId: string): Promise<RecordState> {
@@ -354,7 +354,7 @@ export async function makeMainContact(studentId: string, guardianId: string): Pr
     .eq("guardian_id", guardianId)
     .eq("school_id", schoolId);
   if (error) return { error: explain(error) };
-  return { goTo: `/students/${studentId}?saved=main` };
+  return { goTo: `/students/${studentId}?saved=main&tab=parents` };
 }
 
 export async function updateGuardian(guardianId: string, _prev: RecordState, form: FormData): Promise<RecordState> {
@@ -500,7 +500,7 @@ export async function issueCard(studentId: string): Promise<RecordState> {
   const supabase = await createSessionClient();
   const { error } = await supabase.rpc("card_issue", { p_student_id: studentId });
   if (error) return { error: explain(error) };
-  return { goTo: `/students/${studentId}?saved=card` };
+  return { goTo: `/students/${studentId}?saved=card&tab=card` };
 }
 
 const REASONS = ["lost", "damaged", "stolen", "other"];
@@ -512,5 +512,5 @@ export async function reissueCard(studentId: string, _prev: RecordState, form: F
   const supabase = await createSessionClient();
   const { error } = await supabase.rpc("card_reissue", { p_student_id: studentId, p_reason: reason });
   if (error) return { error: explain(error) };
-  return { goTo: `/students/${studentId}?saved=reissued` };
+  return { goTo: `/students/${studentId}?saved=reissued&tab=card` };
 }

@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormSkeleton, Loading } from "@/components/skeleton";
-import { textButtonClass } from "@/components/ui";
+import { cardClass } from "@/components/ui";
 import { getSite } from "@/lib/website";
 import { LIMITS, type SectionKey } from "@/lib/website-sections";
 import { SchoolShell } from "../../../school-shell";
@@ -22,8 +21,8 @@ export default function SectionPage(props: PageProps<"/s/[subdomain]/website/sec
     <Suspense
       fallback={
         <Loading label="Loading the editor">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <FormSkeleton fields={4} />
           </div>
         </Loading>
@@ -42,19 +41,16 @@ async function Editor({ params }: { params: Promise<{ subdomain: string; key: st
   const site = await getSite(subdomain);
   const { title, intro } = TITLES[k](school.short_name);
   return (
-    <SchoolShell school={school} me={me} current="website">
-      <Link href="/website" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to your website
-      </Link>
-      <h1 className="text-title font-bold">{title}</h1>
-      <p className="mt-2 text-body text-ink-muted">{intro}</p>
-      <SectionEditor
-        subdomain={subdomain}
-        sectionKey={k}
-        initial={site!.sections[k] as unknown as Record<string, unknown>[]}
-        limit={LIMITS[k]}
-        publicBase={photoBase()}
-      />
+    <SchoolShell school={school} me={me} current="website" title={`${title}`} back={{ href: "/website", label: "Back to your website" }} subtitle={<>{intro}</>}>
+      <div className={cardClass}>
+        <SectionEditor
+          subdomain={subdomain}
+          sectionKey={k}
+          initial={site!.sections[k] as unknown as Record<string, unknown>[]}
+          limit={LIMITS[k]}
+          publicBase={photoBase()}
+          />
+      </div>
     </SchoolShell>
   );
 }

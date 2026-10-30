@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormSkeleton, Loading } from "@/components/skeleton";
-import { textButtonClass } from "@/components/ui";
+import { cardClass } from "@/components/ui";
 import { getSite } from "@/lib/website";
 import { SchoolShell } from "../../../school-shell";
 import { requireWebsiteEditor } from "../../editor";
@@ -13,8 +12,8 @@ export default function EditPage(props: PageProps<"/s/[subdomain]/website/pages/
     <Suspense
       fallback={
         <Loading label="Loading the editor">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
+          <div className="app-hero h-48" />
+          <div className="mx-auto -mt-16 w-full max-w-3xl px-4 sm:px-6 lg:px-10">
             <FormSkeleton fields={1} />
           </div>
         </Loading>
@@ -31,12 +30,10 @@ async function Editor({ params }: { params: Promise<{ subdomain: string; page: s
   const { me, school } = await requireWebsiteEditor(subdomain);
   const site = await getSite(subdomain);
   return (
-    <SchoolShell school={school} me={me} current="website">
-      <Link href="/website" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to your website
-      </Link>
-      <h1 className="text-title font-bold">{page === "about" ? "About page" : "Admissions page"}</h1>
-      <PageEditor subdomain={subdomain} page={page} initial={site!.pages[page]} />
+    <SchoolShell school={school} me={me} current="website" title={`${page === "about" ? "About page" : "Admissions page"}`} back={{ href: "/website", label: "Back to your website" }}>
+      <div className={cardClass}>
+        <PageEditor subdomain={subdomain} page={page} initial={site!.pages[page]} />
+      </div>
     </SchoolShell>
   );
 }

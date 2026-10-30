@@ -1,18 +1,36 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { cardClass, primaryButtonClass, textButtonClass } from "@/components/ui";
-import { formatPhone } from "@/lib/login-id";
-import { capitalise, statusLabel, type StudentRecord } from "@/lib/students";
-import { signStudentPhotos } from "@/lib/supabase/admin";
-import { SchoolShell } from "../../school-shell";
-import { Avatar, Detail, SavedNotice, showDate } from "../parts";
-import { requireRecordsManager } from "../records";
 import { ActionButton } from "@/components/action-button";
-import { PrintOne, ReissueForm } from "../../cards/card-controls";
+import { EmptyState, Facts, IconTile, Pill, Row, RowList, toneClass } from "@/components/app";
+import { Sheet, Tabs, Toast } from "@/components/app-client";
+import { CardIcon, EditIcon, PeopleIcon, PlusIcon, PrintIcon } from "@/components/icons";
+import { Bone, Loading } from "@/components/skeleton";
+import { cardClass, pressClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
+import { formatPhone } from "@/lib/login-id";
+import { capitalise, initials, statusLabel, type StudentRecord } from "@/lib/students";
+import { signStudentPhotos } from "@/lib/supabase/admin";
+import { ReissueForm, PrintOne } from "../../cards/card-controls";
+import { CardPreview } from "../../cards/card-preview";
+import { SchoolShell } from "../../school-shell";
 import { issueCard } from "../actions";
-import { Card, GiveLoginForm, GuardianActions, LinkGuardianForm, PhotoControls, StatusForm } from "./student-controls";
+import { Avatar, showDate } from "../parts";
+import { currentClasses, requireRecordsManager } from "../records";
+import { listHref, readListQuery, StudentList, type Found } from "../student-list";
+import { GiveLoginForm, GuardianActions, LinkGuardianForm, PhotoControls, StatusForm } from "./student-controls";
+
+const SAVED: Record<string, string> = {
+  added: "Student added. Now add their parent.",
+  updated: "Details saved.",
+  status: "Status saved.",
+  photo: "Photo saved.",
+  photo_removed: "Photo removed.",
+  parent: "Parent added.",
+  unlinked: "Parent removed from this student.",
+  main: "Main contact changed.",
+  card: "Card made. It's ready to print.",
+  reissued: "Old card blocked. The new card is ready to print.",
+};
 
 type CardRow = {
   id: string;
@@ -24,32 +42,14 @@ type CardRow = {
 };
 const dayOf = (ts: string) => showDate(ts.slice(0, 10));
 
-const SAVED: Record<string, string> = {
-  added: "Student added. Now add their parent or guardian.",
-  updated: "Details saved.",
-  status: "Status saved.",
-  photo: "Photo saved.",
-  photo_removed: "Photo removed.",
-  parent: "Parent added.",
-  unlinked: "Parent removed from this student. Their record is kept.",
-  main: "Main contact changed.",
-  card: "Card made. It's ready to print.",
-  reissued: "The old card is blocked and no longer works. The new card is ready to print.",
-};
-
 export default function StudentPage(props: PageProps<"/s/[subdomain]/students/[studentId]">) {
   return (
     <Suspense
       fallback={
         <Loading label="Loading the student's record">
-          <div className="h-28 bg-line motion-safe:animate-pulse" />
-          <div className="mx-auto mt-10 w-full max-w-2xl px-4 sm:px-6">
-            <div className="flex items-center gap-4">
-              <Bone className="h-24 w-24 rounded-full" />
-              <Bone className="h-7 w-48" />
-            </div>
-            <Bone className="mt-6 h-40 w-full rounded-[12px]" />
-            <FormSkeleton fields={3} />
+          <div className="app-hero h-52" />
+          <div className="mx-auto -mt-16 w-full max-w-6xl px-4 sm:px-6 lg:px-10">
+            <Bone className="h-[560px] w-full rounded-[24px] xl:ml-auto xl:w-[calc(100%-460px)]" />
           </div>
         </Loading>
       }
@@ -66,7 +66,7 @@ async function Student({
   params: Promise<{ subdomain: string; studentId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ subdomain, studentId }, query] = await Promise.all([params, searchParams]);
+  const [{ subdomain, studentId }, raw] = await Promise.all([params, searchParams]);
   const { supabase, me, school } = await requireRecordsManager(subdomain);
   if (!/^[0-9a-f-]{36}$/.test(studentId)) notFound();
 
@@ -75,166 +75,275 @@ async function Student({
   if (error?.code === "P0002" || (!error && !data)) notFound();
   if (error) throw new Error("The student's record could not be loaded.");
   const s = data as StudentRecord;
-  const [photos, { data: cardRows }] = await Promise.all([
-    signStudentPhotos(s.photo_path ? [s.photo_path] : []),
+
+  // Wide screens also show the list beside the record, with the same search as before.
+  const { year, classes } = await currentClasses(supabase);
+  const query = readListQuery(raw, classes);
+  const [{ data: list }, { data: cardRows }] = await Promise.all([
+    supabase.rpc("students_find", {
+      p_query: query.q || null,
+      p_class_id: query.classId || null,
+      p_status: query.status === "all" ? null : query.status,
+    }),
     supabase.rpc("card_history", { p_student_id: s.id }),
   ]);
+  const found = (list as Found[] | null) ?? [];
+  const photos = await signStudentPhotos([s.photo_path ?? "", ...found.map((f) => f.photo_path ?? "")]);
   const photo = s.photo_path ? photos[s.photo_path] : null;
   const cards = (cardRows as CardRow[] | null) ?? [];
   const activeCard = cards.find((c) => c.status === "active");
   const blocked = cards.filter((c) => c.status === "blocked");
+  const main = s.guardians.find((g) => g.is_primary) ?? s.guardians[0];
+  const saved = typeof raw.saved === "string" ? SAVED[raw.saved] : undefined;
+  const tab = typeof raw.tab === "string" ? raw.tab : s.guardians.length === 0 ? "parents" : "details";
 
-  return (
-    <SchoolShell school={school} me={me} current="students">
-      <Link href="/students" className={`${textButtonClass} -ml-2 self-start font-normal`}>
-        Back to students
+  const addParent = (
+    <Sheet
+      label={s.guardians.length ? "Add another parent" : "Add a parent"}
+      title={`Add a parent for ${s.full_name.split(" ")[0]}`}
+      description="If the phone number is already on file (a brother's or sister's parent), that parent is linked."
+      triggerClass={s.guardians.length ? secondaryButtonClass : primaryButtonClass}
+      icon={<PlusIcon className="h-5 w-5" />}
+      defaultOpen={raw.saved === "added"}
+    >
+      <LinkGuardianForm studentId={s.id} first={s.guardians.length === 0} />
+    </Sheet>
+  );
+  const replaceCard = (
+    <Sheet
+      label="Replace card"
+      title={`Replace ${s.full_name.split(" ")[0]}'s card`}
+      description="The old card stops working the moment you confirm."
+      triggerClass={secondaryButtonClass}
+    >
+      <ReissueForm studentId={s.id} />
+    </Sheet>
+  );
+
+  const details = (
+    <div className="space-y-5">
+      <Facts
+        items={[
+          ["Class", s.class_label ?? "No class"],
+          ["Admission number", s.admission_no],
+          ["Date of birth", showDate(s.date_of_birth)],
+          ["Gender", s.gender ? capitalise(s.gender) : "Not given"],
+          ["Admitted", showDate(s.admission_date)],
+          ["Status", statusLabel[s.status]],
+        ]}
+      />
+      <Link href={`/students/${s.id}/edit`} className={secondaryButtonClass}>
+        Edit details
       </Link>
-      <div className="mt-2 flex items-center gap-4">
-        <Avatar name={s.full_name} url={photo} size="lg" />
-        <div className="min-w-0">
-          <h1 className="text-title font-bold [overflow-wrap:anywhere]">{s.full_name}</h1>
-          <p className="text-body text-ink-muted">
-            {s.class_label ?? "No class"} · {statusLabel[s.status]}
-          </p>
-        </div>
-      </div>
-      <SavedNotice messages={SAVED} saved={query.saved} />
-
-      <section className={`${cardClass} mt-6`}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Detail label="Admission number">{s.admission_no}</Detail>
-          <Detail label="Class">{s.class_label ?? "No class"}</Detail>
-          <Detail label="Gender">{s.gender ? capitalise(s.gender) : "Not given"}</Detail>
-          <Detail label="Date of birth">{showDate(s.date_of_birth)}</Detail>
-          <Detail label="Admission date">{showDate(s.admission_date)}</Detail>
-          <Detail label="Status">{statusLabel[s.status]}</Detail>
-        </dl>
-        <Link href={`/students/${s.id}/edit`} className={`${textButtonClass} -ml-2 mt-2`}>
-          Edit details
-        </Link>
+      <section className="border-t border-line pt-5">
+        <h3 className="font-bold">Photo</h3>
+        <p className="mb-3 mt-1 text-caption text-ink-muted">Private. Shown only to staff allowed to see this student, and on the ID card.</p>
+        <PhotoControls studentId={s.id} hasPhoto={!!s.photo_path} />
       </section>
-
-      <Card title="Photo">
-        <p className="mt-1 text-body text-ink-muted">
-          Optional. Kept private, and shown only to staff allowed to see this student. It will go on the ID card.
-        </p>
-        <div className="mt-3">
-          <PhotoControls studentId={s.id} hasPhoto={!!s.photo_path} />
-        </div>
-      </Card>
-
-      <Card title="Parents and guardians">
-        {s.guardians.length === 0 ? (
-          <p className="mt-2 rounded-[6px] bg-warning-tint px-4 py-3 text-body text-warning-ink">
-            No parent or guardian yet. Every student needs at least one, with a phone number.
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-line">
-            {s.guardians.map((g) => (
-              <li key={g.id} className="py-3">
-                <Link href={`/guardians/${g.id}`} className="text-body font-bold underline underline-offset-4">
-                  {g.full_name}
-                </Link>
-                <span className="text-body"> · {capitalise(g.relationship)}</span>
-                {g.is_primary && (
-                  <span className="ml-2 inline-block whitespace-nowrap rounded-[6px] bg-brand-tint px-2 text-caption font-bold text-ink">Main contact</span>
-                )}
-                <p className="text-body">
-                  <a href={`tel:${g.phone}`} className="underline underline-offset-4">
-                    {formatPhone(g.phone)}
-                  </a>
-                  {g.email && <span className="[overflow-wrap:anywhere]"> · {g.email}</span>}
-                </p>
-                <p className={`text-caption ${g.consent_on ? "text-ink-muted" : "font-bold text-warning-ink"}`}>
-                  {g.consent_on
-                    ? `Consent: ${g.consent_method}, ${showDate(g.consent_on)}`
-                    : "No consent recorded yet. Messages can't be sent until it is."}
-                </p>
-                <GuardianActions studentId={s.id} guardianId={g.id} name={g.full_name} isPrimary={g.is_primary} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <details className="mt-3" open={s.guardians.length === 0}>
-          <summary className="inline-flex min-h-12 cursor-pointer items-center font-bold underline underline-offset-4">
-            Add a parent or guardian
-          </summary>
-          <LinkGuardianForm studentId={s.id} first={s.guardians.length === 0} />
-        </details>
-      </Card>
-
-      <Card title="Where the student is now">
-        <p className="mt-1 text-body text-ink-muted">
-          Records are never deleted. A student who leaves keeps their history.
-        </p>
+      <section className="border-t border-line pt-5">
+        <h3 className="font-bold">Where the student is now</h3>
+        <p className="mt-1 text-caption text-ink-muted">Records are never deleted. A student who leaves keeps their history.</p>
         <StatusForm studentId={s.id} status={s.status} />
-      </Card>
-
-      <Card title="ID card">
-        {activeCard ? (
-          <>
-            <p className="mt-2 text-body">
-              <strong>Working card</strong> since {dayOf(activeCard.issued_at)}.{" "}
-              {activeCard.printed_at ? `Printed ${dayOf(activeCard.printed_at)}.` : "Not printed yet."}
-            </p>
-            <PrintOne studentId={s.id} />
-            <details className="mt-3">
-              <summary className="inline-flex min-h-12 cursor-pointer items-center font-bold underline underline-offset-4">
-                Lost, damaged or stolen? Replace the card
-              </summary>
-              <ReissueForm studentId={s.id} />
-            </details>
-          </>
-        ) : s.status === "active" ? (
-          <>
-            <p className="mt-2 text-body">No card yet.</p>
-            <div className="mt-3">
-              <ActionButton
-                action={issueCard.bind(null, s.id)}
-                label="Make a card"
-                pendingLabel="Making the card…"
-                className={`${primaryButtonClass} sm:w-auto`}
-              />
-            </div>
-          </>
-        ) : (
-          <p className="mt-2 text-body text-ink-muted">
-            {statusLabel[s.status]} students don&apos;t get a new card. If they still hold one, the gate will refuse it.
-          </p>
-        )}
-        {blocked.length > 0 && (
-          <>
-            <h3 className="mt-4 text-body font-bold">Earlier cards (blocked)</h3>
-            <ul className="mt-1 space-y-1 text-body text-ink-muted">
-              {blocked.map((c) => (
-                <li key={c.id}>
-                  Made {dayOf(c.issued_at)}, blocked {dayOf(c.blocked_at!)}: {c.blocked_reason}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Card>
-
-      <Card title="Student login">
+      </section>
+      <section className="border-t border-line pt-5">
+        <h3 className="font-bold">Student login</h3>
         {s.login ? (
-          <p className="mt-2 text-body">
-            {s.full_name} has a login{s.login.status === "disabled" ? ", switched off" : ""}.{" "}
-            <Link href={`/people/${s.login.user_id}`} className="font-bold underline underline-offset-4">
-              Manage it
-            </Link>
-          </p>
+          <RowList className="mt-3 shadow-none ring-1 ring-line">
+            <Row
+              href={`/people/${s.login.user_id}`}
+              lead={<IconTile tone="blue"><PeopleIcon /></IconTile>}
+              title={s.login.status === "disabled" ? "Login switched off" : "Has a login"}
+              detail="Manage it"
+            />
+          </RowList>
         ) : s.status !== "active" ? (
-          <p className="mt-2 text-body text-ink-muted">Only students at school can be given a login.</p>
+          <p className="mt-1 text-body text-ink-muted">Only students at school can be given a login.</p>
         ) : (
           <>
-            <p className="mt-1 text-body text-ink-muted">
-              Optional. For now a student sees only their name and class; timetable and results come later.
-            </p>
+            <p className="mt-1 text-caption text-ink-muted">Optional. For now a student sees only their name and class.</p>
             <GiveLoginForm role="student" recordId={s.id} name={s.full_name} />
           </>
         )}
-      </Card>
+      </section>
+    </div>
+  );
+
+  const parents = (
+    <div className="space-y-4">
+      {s.guardians.length === 0 ? (
+        <EmptyState title="No parent yet" icon={<PeopleIcon />}>
+          Every student needs at least one parent or guardian with a phone number.
+        </EmptyState>
+      ) : (
+        <ul className="space-y-3">
+          {s.guardians.map((g, i) => (
+            <li key={g.id} className="rounded-[20px] bg-surface-sunk p-3">
+              <div className="flex items-center gap-3">
+                <Link href={`/guardians/${g.id}`} className={`flex min-w-0 flex-1 items-center gap-3 rounded-[14px] ${pressClass}`}>
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] font-display text-[15px] ${toneClass(i % 2 ? "blue" : "brand")}`} aria-hidden>
+                    {initials(g.full_name)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-bold [overflow-wrap:anywhere]">{g.full_name}</span>
+                    <span className="block text-caption text-ink-muted">
+                      {capitalise(g.relationship)}
+                      {g.is_primary ? " · main contact" : ""}
+                    </span>
+                  </span>
+                </Link>
+                <a
+                  href={`tel:${g.phone}`}
+                  aria-label={`Call ${g.full_name}, ${formatPhone(g.phone)}`}
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface text-brand shadow-panel ${pressClass}`}
+                >
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+                    <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+                  </svg>
+                </a>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2 pl-[60px]">
+                <span className="text-caption text-ink-muted">{formatPhone(g.phone)}</span>
+                {g.consent_on ? (
+                  <Pill tone="brand">Consent recorded</Pill>
+                ) : (
+                  <Pill tone="gold">No consent yet</Pill>
+                )}
+              </div>
+              <div className="pl-[48px]">
+                <GuardianActions studentId={s.id} guardianId={g.id} name={g.full_name} isPrimary={g.is_primary} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {addParent}
+    </div>
+  );
+
+  const idCard = (
+    <div className="space-y-5">
+      {activeCard ? (
+        <>
+          <CardPreview schoolName={school.name} student={{ name: s.full_name, classLabel: s.class_label, admissionNo: s.admission_no }} caption={null} />
+          <p className="text-center">
+            <Pill tone="brand">
+              Working since {dayOf(activeCard.issued_at)}
+              {activeCard.printed_at ? ` · printed ${dayOf(activeCard.printed_at)}` : " · not printed yet"}
+            </Pill>
+          </p>
+          <PrintOne studentId={s.id} />
+          {replaceCard}
+        </>
+      ) : s.status === "active" ? (
+        <EmptyState
+          title="No card yet"
+          icon={<CardIcon />}
+          action={<ActionButton action={issueCard.bind(null, s.id)} label="Make a card" pendingLabel="Making the card…" className={primaryButtonClass} />}
+        >
+          Make a card, then print it.
+        </EmptyState>
+      ) : (
+        <EmptyState title="No new card" icon={<CardIcon />}>
+          {statusLabel[s.status]} students don&apos;t get a new card. If they still hold one, the gate will refuse it.
+        </EmptyState>
+      )}
+      {blocked.length > 0 && (
+        <section>
+          <h3 className="font-bold">Earlier cards (blocked)</h3>
+          <ul className="mt-2 space-y-1.5 text-caption text-ink-muted">
+            {blocked.map((c) => (
+              <li key={c.id}>
+                Made {dayOf(c.issued_at)}, blocked {dayOf(c.blocked_at!)}: {c.blocked_reason}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+
+  return (
+    <SchoolShell
+      school={school}
+      me={me}
+      current="students"
+      wide
+      title={s.full_name}
+      subtitle={`${s.class_label ?? "No class"} · ${s.admission_no}`}
+      back={{ href: listHref("/students", query), label: "Back to students" }}
+    >
+      {saved && <Toast message={saved} />}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(360px,440px)_1fr]">
+        <div className="hidden xl:block">
+          <StudentList found={found} photos={photos} query={query} selectedId={s.id} hasYear={!!year} />
+        </div>
+        <article className={`${cardClass} pt-0`}>
+          <div className="grid justify-items-center text-center">
+            <div className="-mt-10 rounded-[30px] bg-surface p-1.5 shadow-lift">
+              <Avatar name={s.full_name} url={photo} size="lg" />
+            </div>
+            <p className="mt-3">
+              <Pill tone={s.status === "active" ? "brand" : "gold"}>{statusLabel[s.status]}</Pill>
+            </p>
+            {/* Quick actions. */}
+            <div className="mt-4 grid w-full max-w-md grid-cols-3 gap-2.5">
+              <QuickButton href={main ? `tel:${main.phone}` : undefined} label="Call parent" icon={<PhoneIcon />} />
+              <QuickButton
+                href={activeCard ? `/cards/print?which=student&student=${s.id}&format=sheet` : undefined}
+                label="Print card"
+                icon={<PrintIcon />}
+              />
+              <QuickButton href={`/students/${s.id}/edit`} label="Edit details" icon={<EditIcon />} />
+            </div>
+          </div>
+          <div className="mt-5">
+            <Tabs
+              label={`${s.full_name}'s record`}
+              initial={tab}
+              tabs={[
+                { key: "details", label: "Details", content: details },
+                { key: "parents", label: `Parents (${s.guardians.length})`, content: parents },
+                { key: "card", label: "ID card", content: idCard },
+              ]}
+            />
+          </div>
+        </article>
+      </div>
     </SchoolShell>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+    </svg>
+  );
+}
+
+/** A round icon button with a label under it (the row under the student's photo). */
+function QuickButton({ href, label, icon }: { href?: string; label: string; icon: React.ReactNode }) {
+  const body = (
+    <>
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-surface text-brand shadow-panel">{icon}</span>
+      {label}
+    </>
+  );
+  const box = `grid justify-items-center gap-1.5 rounded-[20px] bg-surface-sunk px-1 py-3 text-caption font-bold ${pressClass}`;
+  if (!href) {
+    return (
+      <span className={`${box} opacity-50`} aria-disabled="true">
+        {body}
+      </span>
+    );
+  }
+  return href.startsWith("tel:") || href.startsWith("/cards/print") ? (
+    <a href={href} className={`${box} hover:bg-line`}>
+      {body}
+    </a>
+  ) : (
+    <Link href={href} className={`${box} hover:bg-line`}>
+      {body}
+    </Link>
   );
 }

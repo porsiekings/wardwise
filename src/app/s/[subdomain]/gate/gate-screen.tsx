@@ -283,7 +283,7 @@ export function GateScreen({
         </p>
       )}
 
-      <main id="content" className="mx-auto grid w-full max-w-6xl flex-1 content-start items-start gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <main id="content" className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] content-start items-start gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Scanning" className="space-y-4">
           <div id="gate-result" tabIndex={-1} className="outline-none">
             {result ? (

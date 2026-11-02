@@ -72,6 +72,21 @@ insert into public.student_guardian (school_id, student_id, guardian_id, relatio
 insert into public.card_token (school_id, student_id, token) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', 'AAAAAAAAAAAAAAAAAAAAAAAA'),
   ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', 'BBBBBBBBBBBBBBBBBBBBBBBB');
+-- Stage 6: the gate (entries, a correction, an early dismissal, a day pass).
+insert into public.day_pass (school_id, student_id, token, valid_on) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', 'CCCCCCCCCCCCCCCCCCCCCCCC', current_date),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', 'DDDDDDDDDDDDDDDDDDDDDDDD', current_date);
+insert into public.attendance_event (id, school_id, student_id, kind, method, gate, card_id) values
+  ('00000000-0000-0000-0000-00000000a005', '00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', 'in', 'scanner', 'Main gate',
+   (select id from public.card_token where token = 'AAAAAAAAAAAAAAAAAAAAAAAA')),
+  ('00000000-0000-0000-0000-00000000b005', '00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', 'in', 'scanner', 'Main gate',
+   (select id from public.card_token where token = 'BBBBBBBBBBBBBBBBBBBBBBBB'));
+insert into public.attendance_correction (school_id, event_id, reason) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a005', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b005', 'Fixture B');
+insert into public.early_dismissal (school_id, student_id, day, reason) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', current_date, 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', current_date, 'Fixture B');
 -- Each school's parent and student accounts point at their own records, and the teacher
 -- leads the class, so every role really can see something at their own school.
 update public.school_member m set guardian_id = case m.school_id

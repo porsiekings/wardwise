@@ -1,15 +1,19 @@
 // npm run test:speed
 // Design quality standard, point 4: Lighthouse 90+ for Performance, Accessibility
 // and Best Practices on mobile. Runs on the production build, like real visitors get.
-// Pages: the main page and a school's public homepage, with and without photos. The gate
-// screen joins in Stage 6.
+// Pages: the main page, a school's public homepage with and without photos, and the gate
+// screen (Stage 6), opened by a test gate officer made fresh for each run.
 //
 // Owner's decision (24 October 2026): a homepage FULL OF PHOTOS needs Performance 80+ for
 // now, and 90+ by Stage 10 (MVP hardening). Everything else stays at 90+.
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import lighthouse from "lighthouse";
+
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const PORT = 3200;
 const DEBUG_PORT = 9333;
@@ -20,6 +24,8 @@ const PAGES = [
   { name: "school homepage without photos (Echelon)", url: `http://echelon.localhost:${PORT}/` },
   // Full of photos (GitHub uses drawn test photos). Raise to 90 in Stage 10.
   { name: "school homepage with photos (Samdeb)", url: `http://samdeb.localhost:${PORT}/`, minPerformance: 80 },
+  // Signed in as a gate officer: the screen used every school morning.
+  { name: "gate screen (Samdeb)", url: `http://samdeb.localhost:${PORT}/gate`, signedIn: true },
 ];
 const CATEGORIES = ["performance", "accessibility", "best-practices"];
 // Lighthouse imitates a mid-range phone by slowing this computer down. If the computer is
@@ -45,6 +51,7 @@ try {
   // Playwright's browser, opened so Lighthouse can drive it.
   browser = await chromium.launch({ args: [`--remote-debugging-port=${DEBUG_PORT}`] });
   mkdirSync("lighthouse", { recursive: true });
+  await signInGateOfficer(browser);
 
   for (const page of PAGES) {
     // Middle (median) of three runs, as Lighthouse recommends: one run can be thrown off
@@ -56,6 +63,8 @@ try {
         output: "html",
         onlyCategories: CATEGORIES,
         logLevel: "error",
+        // Keep the gate officer's sign-in between runs.
+        disableStorageReset: !!page.signedIn,
       });
       const scores = Object.fromEntries(
         CATEGORIES.map((c) => [c, Math.round(result.lhr.categories[c].score * 100)]),
@@ -94,6 +103,49 @@ try {
 if (failed) {
   console.error(`\nEvery score must be at least ${MIN_SCORE}. Open the report to see what to fix.`);
   process.exit(1);
+}
+
+/**
+ * A test gate officer at Samdeb with a new random password, signed in inside the browser
+ * Lighthouse drives. Samdeb gets the demo school times if it has none, so the gate is ready.
+ */
+async function signInGateOfficer(browser) {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const email = "speed-check-gate@wardwise.test";
+  const password = `${randomBytes(12).toString("base64url")}7k`;
+  const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  let user = list.users.find((u) => u.email === email);
+  if (user) await db.auth.admin.updateUserById(user.id, { password });
+  else user = (await db.auth.admin.createUser({ email, password, email_confirm: true })).data.user;
+  const seeded = await db.rpc("platform_seed_member", {
+    p_subdomain: "samdeb",
+    p_user_id: user.id,
+    p_full_name: "Speed Check Gate",
+    p_email: email,
+    p_phone: null,
+    p_role: "gate_officer",
+  });
+  if (seeded.error) throw new Error(`Speed check gate officer: ${seeded.error.message}`);
+  await db.rpc("platform_seed_school_times", { p_subdomain: "samdeb", p_start: "07:45", p_late: "07:45", p_close: "15:30" });
+
+  // Sign in through the real form, then copy the session into the browser's main profile,
+  // which is the one Lighthouse uses.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`http://samdeb.localhost:${PORT}/sign-in`);
+  await page.getByLabel("Email or phone number").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/gate");
+  const cookies = await context.cookies();
+  await context.close();
+  const cdp = await browser.newBrowserCDPSession();
+  // Session cookies (expires -1) are passed without an expiry date.
+  await cdp.send("Storage.setCookies", {
+    cookies: cookies.map(({ expires, ...c }) => (expires > 0 ? { ...c, expires } : c)),
+  });
 }
 
 async function waitForServer(url) {

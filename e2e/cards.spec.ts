@@ -2,26 +2,13 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
-import { at, person, schoolHost, signInAtSchool } from "./helpers";
+import { at, fetchInPage, person, schoolHost, signInAtSchool } from "./helpers";
 
 const NORTH = schoolHost("north");
 
 async function asAdmin(page: Page, path: string) {
   await signInAtSchool(page, person("north", "admin"));
   await page.goto(at(NORTH, path));
-}
-
-/** Fetches from inside the browser (which knows *.localhost addresses), with its sign-in. */
-async function fetchInPage(page: Page, path: string) {
-  return page.evaluate(async (url) => {
-    const res = await fetch(url);
-    return {
-      status: res.status,
-      type: res.headers.get("content-type"),
-      cache: res.headers.get("cache-control"),
-      body: Array.from(new Uint8Array(await res.arrayBuffer())),
-    };
-  }, path);
 }
 
 async function openStudent(page: Page, name: string) {

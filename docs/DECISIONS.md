@@ -31,7 +31,7 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - Green "saved" screens clear after 3 seconds; amber and red wait for the officer.
   - A scan after check-out shows amber "Already left, confirm re-entry?" (PRD section 8).
   - The duplicate-scan window is 30 seconds by default, set per school.
-- **Samdeb times:** an earlier draft used 8:00 start, 8:15 late, 3:30 close. **Not yet confirmed.**
+- **Samdeb times:** confirmed by the owner on 2 November 2026: assembly (start) 7:45, close 3:30. Late after 7:45 sharp, no grace minutes (owner, 2 November 2026). (An earlier draft used 8:00, 8:15 and 3:30.)
 - **Design system:** Stage 1 tokens and components. See DESIGN.md. Samdeb's brand green must stay clearly different from the gate "saved" green; check this in Stage 6.
 - **Hosting cost estimate (Stage 3):** about US$35 to 50 a month at the start; to be re-checked for a single shared platform.
 - **23 October 2026, Stage 0 tools confirmed:** Next.js 16.4 with TypeScript and Tailwind; Supabase CLI 2.122 (local, in Docker); Vitest, pgTAP and Playwright (360px Android profile); GitHub Actions on Node 24. The app runs on port 3000 (or the next free port); browser tests use port 3100.
@@ -160,6 +160,21 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Home for admins:** students at school with a ring showing how many have cards, three number tiles, quick actions, "Needs attention" and recent activity (sign-ins left out). The numbers come from one new read-only, admins-only database function, `dashboard_summary()`, with its own database tests.
   - Every page keeps WCAG 2.2 AA, 48px targets and keyboard focus. Every animation switches off with "reduce motion".
 
+- **2 November 2026, Stage 6 (gate check-in and check-out), built from the approved plan:**
+  - **One database function decides every scan:** card not recognised (another school's card gets exactly the same answer), card disabled, day pass expired, student not active, already scanned (the school's repeat window, 30 seconds by default), already left (confirm re-entry), check-in or check-out, and late (first arrival after the late time only).
+  - **Gate records are never changed or deleted.** A wrong entry is cancelled by a correction with a reason, shown crossed out and logged.
+  - **Gate officers can't read any table directly.** They use only the gate functions, which give a student's name, class and photo, never the admission number or parents' details.
+  - **Gate officers land on the gate after signing in (FR-5.1).** The proprietor and school admins can open it too; teachers, parents and students can't.
+  - **In the audit log:** manual entries (with their reason), re-entries, corrections, early dismissals, day passes and school time changes. Ordinary scans are not logged there: the gate records are the record.
+  - **Assumptions (owner to confirm):**
+    - Other schools' demo times are 8:00 start, 8:15 late and 3:30 close, editable by admins.
+    - One "Main gate" per device, renamed on the device.
+    - A gate officer's phone signs out after 30 minutes without use.
+  - **Day passes** use their own table (not a kind of ID card), so a student's real card keeps working. A pass works on its print day only.
+  - **Kept for later:** authorised pickup lists (FR-5.12, with emergency contacts) and parent messages (Stage 7; the scan already leaves a slot for them and sends nothing).
+  - **Samdeb's school day (owner, 2 November 2026):** assembly starts at 7:45 and school closes at 3:30. The gate uses start 7:45, late after 7:45 sharp (no grace minutes, confirmed by the owner) and close 3:30. Admins can change these on the School times page.
+  - **Speed check:** the gate screen (signed in as a test gate officer) joins the Lighthouse check at 90+.
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk
@@ -171,5 +186,5 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
 
 1. **Legal:** a Nigerian lawyer to confirm that London data storage is acceptable under the NDPA 2023, plus a data processing agreement with each school and the terms of service.
 2. **Name checks:** wardwise.ng or .com.ng domain, CAC business name, trademark, social handles.
-3. **Samdeb details:** exact logo, gold accent, start, late and close times, real address and motto.
+3. **Samdeb details:** exact logo, gold accent, real address and motto. (Times confirmed on 2 November 2026: 7:45 sharp and 3:30.)
 4. **Accounts:** GitHub (now); Supabase and Vercel (by Stage 10).

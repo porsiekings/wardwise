@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import {
   BigStat,
   Count,
@@ -17,8 +18,9 @@ import {
 } from "@/components/app";
 import { CountUp, Toast } from "@/components/app-client";
 import {
-  CardIcon,
   ClassesIcon,
+  ClockIcon,
+  GateIcon,
   LogIcon,
   PeopleIcon,
   PlusIcon,
@@ -26,12 +28,11 @@ import {
   SearchIcon,
   ShieldIcon,
   StudentsIcon,
-  UploadIcon,
-} from "@/components/icons";
+  UploadIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass, textButtonClass } from "@/components/ui";
 import Link from "next/link";
-import { isPeopleManager, roleDescription } from "@/lib/roles";
+import { isPeopleManager } from "@/lib/roles";
 import { classLabel, initials, type Level } from "@/lib/students";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
@@ -79,6 +80,8 @@ async function Home({
   const [{ subdomain }, query] = await Promise.all([params, searchParams]);
   const school = await schoolOrNotFound(subdomain);
   const { supabase, me } = await requireMember(subdomain);
+  // Gate officers go straight to scanning (FR-5.1).
+  if (me.role === "gate_officer") redirect("/gate");
   const manager = isPeopleManager(me.role);
 
   return (
@@ -95,14 +98,8 @@ async function Home({
         <ManagerHome supabase={supabase} />
       ) : me.role === "teacher" ? (
         <TeacherHome supabase={supabase} me={me} />
-      ) : me.role === "parent" || me.role === "student" ? (
-        <FamilyHome supabase={supabase} me={me} />
       ) : (
-        <div className={cardClass}>
-          <EmptyState title="The gate screen is on its way" icon={<CardIcon />}>
-            {roleDescription[me.role]} It arrives in the next stage of Wardwise.
-          </EmptyState>
-        </div>
+        <FamilyHome supabase={supabase} me={me} />
       )}
     </SchoolShell>
   );
@@ -111,7 +108,7 @@ async function Home({
 // ---------- Proprietor and school admins ----------
 
 async function ManagerHome({ supabase }: { supabase: Client }) {
-  const [{ data }, { data: log }] = await Promise.all([
+  const [{ data }, { data: log }, { data: gateData }, { data: statusData }] = await Promise.all([
     supabase.rpc("dashboard_summary"),
     // Sign-ins are left out here (they're in the full audit log): the home page shows work done.
     supabase
@@ -121,7 +118,11 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
       .order("at", { ascending: false })
       .order("id", { ascending: false })
       .limit(5),
+    supabase.rpc("gate_today_summary"),
+    supabase.rpc("gate_status"),
   ]);
+  const gate = (gateData as { in_school: number; left_school: number; late: number; not_arrived: number }[] | null)?.[0];
+  const gateReady = !!(statusData as { ready: boolean }[] | null)?.[0]?.ready;
   const s = (data as Summary[] | null)?.[0] ?? {
     students: 0,
     classes: 0,
@@ -136,6 +137,7 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
   if (!s.has_year) todo.push({ title: "Set up the school year", detail: "Classes and students belong to it", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.classes === 0) todo.push({ title: "Add your classes", detail: "JSS 1 to SS 3, with their arms", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.students === 0) todo.push({ title: "Add your students", detail: "Import your register in one go", href: "/students/import", tone: "brand", Icon: UploadIcon });
+  if (!gateReady) todo.push({ title: "Set the school times", detail: "The gate needs them to mark late arrivals", href: "/settings/times", tone: "gold", Icon: ClockIcon });
   if (s.cards_to_print > 0) todo.push({ title: "Print ID cards", detail: "New students and replaced cards", href: "/cards", tone: "gold", Icon: PrintIcon, count: s.cards_to_print });
   if (s.without_consent > 0) todo.push({ title: "Record parents' consent", detail: "Needed before any message is sent", href: "/students", tone: "red", Icon: ShieldIcon, count: s.without_consent });
   if (s.without_parent > 0) todo.push({ title: "Add a parent", detail: `${plural(s.without_parent, "A student has", "Students have")} no parent on file`, href: "/students", tone: "brand", Icon: PeopleIcon, count: s.without_parent });
@@ -159,11 +161,23 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
         </div>
       </div>
 
+      {gateReady && gate && s.students > 0 && (
+        <>
+          <SectionTitle action={<Link href="/today" className={textButtonClass}>See today</Link>}>Today at the gate</SectionTitle>
+          <div className="grid grid-cols-3 gap-3">
+            <MiniStat value={gate.in_school} label="in school" tone="brand" icon={<StudentsIcon />} href="/today?tab=in" />
+            <MiniStat value={gate.late} label="late" tone="gold" icon={<ClockIcon />} href="/today?tab=in" />
+            <MiniStat value={gate.not_arrived} label="not in yet" tone="red" icon={<GateIcon />} href="/today?tab=absent" />
+          </div>
+        </>
+      )}
+
       <SectionTitle>Quick actions</SectionTitle>
       <QuickActions>
-        <QuickAction href="/students/new" label="Add a student" tone="brand" icon={<PlusIcon />} />
+        <QuickAction href="/gate" label="Open the gate" tone="brand" icon={<GateIcon />} />
+        <QuickAction href="/students/new" label="Add a student" tone="blue" icon={<PlusIcon />} />
         <QuickAction href="/cards" label="Print cards" tone="gold" icon={<PrintIcon />} />
-        <QuickAction href="/students/import" label="Import register" tone="blue" icon={<UploadIcon />} />
+        <QuickAction href="/students/import" label="Import register" tone="purple" icon={<UploadIcon />} />
         <QuickAction href="/students" label="Find a student" tone="red" icon={<SearchIcon />} />
       </QuickActions>
 

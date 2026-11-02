@@ -17,7 +17,7 @@ const SIZES = [
 const SCREENSHOT_SIZES = new Set(["phone", "tablet", "laptop"]);
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-type SignedInAs = "owner" | "admin" | "teacher" | "parent";
+type SignedInAs = "owner" | "admin" | "teacher" | "parent" | "gate";
 type Context = { schoolId: string; teacherId: string; studentId: string; guardianId: string };
 type Screen = { name: string; path: (ctx: Context) => string; host: string; as?: SignedInAs };
 const NORTH = schoolHost("north");
@@ -68,13 +68,17 @@ const SCREENS: Screen[] = [
   { name: "home-parent", host: NORTH, path: () => "/home", as: "parent" },
   // Stage 5: ID cards.
   { name: "id-cards", host: NORTH, path: () => "/cards", as: "admin" },
+  // Stage 6: the gate.
+  { name: "gate", host: NORTH, path: () => "/gate", as: "gate" },
+  { name: "gate-today", host: NORTH, path: () => "/today", as: "admin" },
+  { name: "school-times", host: NORTH, path: () => "/settings/times", as: "admin" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};
 const ids: Context = { schoolId: "", teacherId: "", studentId: "", guardianId: "" };
 
 test.beforeAll(async ({ browser }) => {
-  for (const as of ["owner", "admin", "teacher", "parent"] as const) {
+  for (const as of ["owner", "admin", "teacher", "parent", "gate"] as const) {
     const context = await browser.newContext();
     const page = await context.newPage();
     if (as === "owner") {

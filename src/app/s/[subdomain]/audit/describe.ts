@@ -24,8 +24,18 @@ export type Entry = {
     new_guardians?: number;
     count?: number;
     reason?: string;
+    kind?: string;
+    note?: string;
+    gate?: string;
+    start?: string;
+    late?: string;
+    close?: string;
   };
 };
+
+const MANUAL_REASON: Record<string, string> = { forgot_card: "forgot card", damaged_card: "damaged card", other: "other" };
+/** "08:15:00" -> "8:15". */
+const hm = (t?: string) => (t ? t.slice(0, 5).replace(/^0/, "") : "?");
 
 /** Each log entry as a plain-English sentence. */
 export function describe(e: Entry): string {
@@ -122,18 +132,32 @@ export function describe(e: Entry): string {
       return `${who} blocked ${them}'s ID card${e.details.reason ? ` (${e.details.reason})` : ""} and made a new one`;
     case "cards_printed":
       return `${who} printed ${e.details.count === 1 ? "1 ID card" : `${e.details.count ?? 0} ID cards`} for ${them}`;
+    // Stage 6: the gate.
+    case "gate_manual":
+      return `${who} ${e.details.kind === "out" ? "checked out" : "checked in"} ${them} by hand (${MANUAL_REASON[e.details.reason ?? ""] ?? "no reason"}${e.details.note ? `: ${e.details.note}` : ""})`;
+    case "gate_reentry":
+      return `${who} let ${them} back in after leaving`;
+    case "gate_corrected":
+      return `${who} cancelled a wrong gate entry for ${them}${e.details.reason ? ` (${e.details.reason})` : ""}`;
+    case "early_dismissal":
+      return `${who} cleared ${them} to leave early today${e.details.reason ? ` (${e.details.reason})` : ""}`;
+    case "day_pass_issued":
+      return `${who} printed a day pass for ${them}`;
+    case "school_times_changed":
+      return `${who} set the school day: start ${hm(e.details.start)}, late after ${hm(e.details.late)}, close ${hm(e.details.close)}`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }
 }
 
 
-export type EntryKind = "account" | "student" | "card" | "website" | "owner";
+export type EntryKind = "account" | "student" | "card" | "gate" | "website" | "owner";
 
 /** Which family an action belongs to, for its colour and icon. */
 export function kindOf(action: string): EntryKind {
   if (action.startsWith("owner_") || action.startsWith("proprietor_")) return "owner";
   if (action.startsWith("card")) return "card";
+  if (/^(gate|early_dismissal|day_pass|school_times)/.test(action)) return "gate";
   if (/^(website|news|gallery|logo|photo_uploaded)/.test(action)) return "website";
   if (/^(student|guardian|class|school_year|students_imported)/.test(action)) return "student";
   return "account";

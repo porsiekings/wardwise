@@ -6,6 +6,8 @@ import {
   CardIcon,
   ChevronIcon,
   ClassesIcon,
+  ClockIcon,
+  GateIcon,
   HomeIcon,
   LogIcon,
   MoreIcon,
@@ -23,7 +25,18 @@ import { photoUrl } from "@/lib/website";
 import { signOut } from "./actions";
 import type { Me } from "./member";
 
-export type ShellPage = "home" | "students" | "classes" | "cards" | "my-class" | "people" | "website" | "audit";
+export type ShellPage =
+  | "home"
+  | "today"
+  | "gate"
+  | "times"
+  | "students"
+  | "classes"
+  | "cards"
+  | "my-class"
+  | "people"
+  | "website"
+  | "audit";
 
 type Place = { key: ShellPage; href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode };
 
@@ -34,16 +47,19 @@ const CLASSES: Place = { key: "classes", href: "/classes", label: "Classes", Ico
 const PEOPLE: Place = { key: "people", href: "/people", label: "People", Icon: PeopleIcon };
 const WEBSITE: Place = { key: "website", href: "/website", label: "Website", Icon: WebsiteIcon };
 const AUDIT: Place = { key: "audit", href: "/audit", label: "Audit log", Icon: LogIcon };
+const TODAY: Place = { key: "today", href: "/today", label: "Today at the gate", Icon: ClockIcon };
+const GATE: Place = { key: "gate", href: "/gate", label: "Gate screen", Icon: GateIcon };
+const TIMES: Place = { key: "times", href: "/settings/times", label: "School times", Icon: ClockIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
   if (isPeopleManager(me.role)) {
     return {
-      all: [HOME, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT],
+      all: [HOME, TODAY, GATE, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [CLASSES, PEOPLE, WEBSITE, AUDIT],
+      more: [TODAY, GATE, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
     };
   }
   if (me.role === "teacher") return { all: [HOME, MY_CLASS], bar: [HOME, MY_CLASS], barEnd: [], more: [] };
@@ -51,7 +67,7 @@ function placesFor(me: Me) {
 }
 
 /** The school's mark: its logo, or four house-colour squares until a logo is added. */
-function SchoolMark({ school }: { school: PublicSchool }) {
+export function SchoolMark({ school }: { school: PublicSchool }) {
   return (
     <span className="grid h-10 w-10 shrink-0 grid-cols-2 overflow-hidden rounded-[12px] bg-white shadow-[0_0_0_2px_white,0_4px_10px_-2px_rgb(0_0_0/0.25)]">
       {school.logo_path ? (

@@ -1,7 +1,29 @@
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { ensureOwner } from "../scripts/owner.mjs";
+import { qrPixels } from "../src/lib/qr";
+
+/** A one-frame video of a card's QR code, for Chrome's fake camera (--use-file-for-fake-video-capture). */
+export const GATE_CAMERA_FILE = join(tmpdir(), "wardwise-gate-camera.y4m");
+
+function qrVideo(token: string) {
+  const W = 640;
+  const H = 480;
+  const { rgba, side } = qrPixels(token, 8);
+  const y = Buffer.alloc(W * H, 235);
+  const x0 = Math.floor((W - side) / 2);
+  const y0 = Math.floor((H - side) / 2);
+  for (let r = 0; r < side; r++) {
+    for (let c = 0; c < side; c++) {
+      if (rgba[(r * side + c) * 4] === 0) y[(y0 + r) * W + x0 + c] = 16;
+    }
+  }
+  const chroma = Buffer.alloc((W / 2) * (H / 2) * 2, 128);
+  return Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\nFRAME\n`), y, chroma]);
+}
 
 // Test schools and people, created fresh for every run with random passwords.
 // Workers inherit these environment variables.
@@ -209,6 +231,78 @@ export default async function globalSetup() {
     school: "north",
   });
 
+  // Stage 6: the gate. Gate records are never deleted, so each run gets fresh students.
+  // Times: every check-in is late and every check-out is early (before 23:59), and the
+  // repeat-scan window is 5 seconds so tests needn't wait 30.
+  must(
+    await admin.rpc("platform_seed_school_times", {
+      p_subdomain: TEST_SCHOOLS.north.subdomain,
+      p_start: "00:00",
+      p_late: "00:01",
+      p_close: "23:59",
+      p_duplicate_seconds: 5,
+      p_overwrite: true,
+    }),
+    "school times",
+  );
+  const run = Date.now().toString(36).toUpperCase();
+  const gateNames = ["Inout", "Blocked", "Manual", "Camera", "Mistake", "Lanes", "Early"].map((w) => `Gate ${w} ${run}`);
+  const { error: gateSeeded } = await admin.rpc("platform_seed_students", {
+    p_subdomain: TEST_SCHOOLS.north.subdomain,
+    p_teacher_email: "teacher@e2e-north.wardwise.test",
+    p_rows: gateNames.map((full_name, i) => ({
+      admission_no: `GT/${run}-${i + 1}`,
+      full_name,
+      class: "JSS 2A",
+      p1_name: "Setup Mother North",
+      p1_relationship: "mother",
+      p1_phone: "0800 000 3001",
+    })),
+  });
+  if (gateSeeded) throw new Error(`Gate students: ${gateSeeded.message}`);
+  // A student at South with a real card: North's gate must treat it as unknown.
+  const { error: southSeeded } = await admin.rpc("platform_seed_students", {
+    p_subdomain: TEST_SCHOOLS.south.subdomain,
+    p_teacher_email: "teacher@e2e-south.wardwise.test",
+    p_rows: [
+      { admission_no: "SOU/0001", full_name: "Setup Pupil South", class: "JSS 1A",
+        p1_name: "Setup Parent South", p1_relationship: "father", p1_phone: "0800 000 3009" },
+    ],
+  });
+  if (southSeeded) throw new Error(`South student: ${southSeeded.message}`);
+  for (const s of [TEST_SCHOOLS.north, TEST_SCHOOLS.south]) {
+    const { error } = await admin.rpc("platform_seed_cards", { p_subdomain: s.subdomain });
+    if (error) throw new Error(`Gate cards: ${error.message}`);
+  }
+  const { data: gateStudents } = await admin
+    .from("student")
+    .select("id, full_name")
+    .eq("school_id", northId)
+    .like("admission_no", `GT/${run}-%`);
+  const { data: gateCards } = await admin
+    .from("card_token")
+    .select("id, token, student_id")
+    .eq("status", "active")
+    .in("student_id", (gateStudents ?? []).map((g) => g.id));
+  const byName = Object.fromEntries(
+    (gateStudents ?? []).map((g) => {
+      const card = (gateCards ?? []).find((c) => c.student_id === g.id)!;
+      return [g.full_name, { id: g.id, name: g.full_name, token: card.token, cardId: card.id }];
+    }),
+  );
+  const blocked = byName[gateNames[1]];
+  must(
+    await admin.from("card_token").update({ status: "blocked", blocked_at: new Date().toISOString(), blocked_reason: "lost" }).eq("id", blocked.cardId),
+    "blocked card",
+  );
+  const { data: southCard } = await admin.from("card_token").select("token").eq("school_id", southId).eq("status", "active").limit(1).single();
+  // The camera test points Chrome's fake camera at a picture of the camera student's card.
+  writeFileSync(GATE_CAMERA_FILE, qrVideo(byName[gateNames[3]].token));
+  process.env.E2E_GATE = JSON.stringify({
+    students: Object.fromEntries(["inout", "blocked", "manual", "camera", "mistake", "lanes", "early"].map((k, i) => [k, byName[gateNames[i]]])),
+    otherSchoolToken: southCard!.token,
+  });
+
   // The dev server builds each page the first time it is opened, which can take
   // 20 seconds on a busy laptop. Open every page once now, so tests measure the app,
   // not the build. (CI tests the production build, where pages are ready in advance.)
@@ -228,6 +322,7 @@ export default async function globalSetup() {
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
         "/students", "/students/new", "/students/import", "/classes", "/my-class", "/cards",
+        "/gate", "/today", "/settings/times",
       ].map(
         (p) => school + p,
       ),

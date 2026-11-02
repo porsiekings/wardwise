@@ -132,8 +132,9 @@ body {
 }
 
 :focus-visible,
-/* Date boxes keep focus in their day, month and year parts, where :focus-visible doesn't match. */
-input[type="date"]:focus-within {
+/* Date and time boxes keep focus in their parts (day, month, hour, minute), where :focus-visible doesn't match. */
+input[type="date"]:focus-within,
+input[type="time"]:focus-within {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }

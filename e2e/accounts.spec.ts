@@ -38,7 +38,9 @@ test.describe("signing in", () => {
 
   test("a gate officer signs in with a phone number, written the everyday way", async ({ page }) => {
     await signInAtSchool(page, person("north", "gate"), "0800 000 0101");
-    await expect(page.getByText("The gate screen is on its way")).toBeVisible();
+    // Gate officers go straight to scanning (FR-5.1).
+    await expect(page).toHaveURL(/\/gate$/);
+    await expect(page.getByText("Ready to scan")).toBeVisible();
   });
 
   test("someone from another school gets the same message as a wrong password", async ({ page }) => {

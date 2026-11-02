@@ -16,6 +16,8 @@ export type CardData = {
   admissionNo: string;
   classLabel: string | null;
   photoJpeg: Uint8Array | null;
+  /** A one-day pass (FR-4.5): printed with a dark band and "Day pass" plus its date instead of "Student". */
+  dayPass?: string;
 };
 
 export type CardSchool = {
@@ -116,7 +118,8 @@ function drawFront(page: PDFPage, card: CardData, photo: PDFImage | null, at: { 
   const { fonts, logo, school } = a;
   const X = (mm: number) => (at.x + mm) * MM;
   const Y = (mm: number) => (at.y + mm) * MM;
-  const brand = hex(school.brand);
+  // A day pass has a dark band, so it can't be mistaken for a lasting card.
+  const brand = card.dayPass ? INK : hex(school.brand);
 
   page.drawRectangle({ x: X(0), y: Y(0), width: CARD.width * MM, height: CARD.height * MM, color: WHITE });
 
@@ -156,7 +159,13 @@ function drawFront(page: PDFPage, card: CardData, photo: PDFImage | null, at: { 
   // Name, class and admission number.
   const textX = 27;
   const textWidth = (52 - textX - 1) * MM;
-  page.drawText("Student", { x: X(textX), y: Y(35.5), size: 6.5, font: fonts.regular, color: MUTED });
+  page.drawText(card.dayPass ? printable(card.dayPass, fonts.bold) : "Student", {
+    x: X(textX),
+    y: Y(35.5),
+    size: 6.5,
+    font: card.dayPass ? fonts.bold : fonts.regular,
+    color: card.dayPass ? INK : MUTED,
+  });
   const lines = wrap(card.fullName, fonts.bold, 9.5, textWidth, 3);
   lines.forEach((line, i) => page.drawText(line, { x: X(textX), y: Y(31.5 - i * 4), size: 9.5, font: fonts.bold, color: INK }));
   const below = 31.5 - lines.length * 4 - 1.5;

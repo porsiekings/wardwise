@@ -30,14 +30,38 @@ export function person(school: "north" | "south", role: "proprietor" | "admin" |
 
 export const schoolHost = (school: "north" | "south") => `e2e-${school}.${ROOT}`;
 
-/** Signs in at a school's own address and waits for the home page. */
+/**
+ * Signs in at a school's own address and waits for the first page: the home page, or the
+ * gate screen for gate officers (FR-5.1).
+ */
 export async function signInAtSchool(page: Page, who: TestPerson, login = who.login) {
   await page.goto(at(schoolHost(who.school), "/sign-in"));
   await page.getByLabel("Email or phone number").fill(login);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(who.name.split(" ")[0]);
+  // A gate officer passes through /home on the way to /gate: wait for where they settle.
+  const first = who.name.split(" ")[0];
+  await expect(page.locator(`html[data-gate-ready], h1:has-text("${first}")`).first()).toBeAttached();
+  if (page.url().includes("/gate")) {
+    await expect(page.getByText(who.name)).toBeVisible();
+    // The handheld scanner listener is ready.
+    await expect(page.locator("html[data-gate-ready]")).toBeAttached();
+  } else {
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(who.name.split(" ")[0]);
+  }
+}
+
+/** Requests a page from inside the signed-in browser (the test runner can't reach *.localhost). */
+export async function fetchInPage(page: Page, path: string) {
+  return page.evaluate(async (url) => {
+    const res = await fetch(url);
+    return {
+      status: res.status,
+      type: res.headers.get("content-type"),
+      cache: res.headers.get("cache-control"),
+      body: Array.from(new Uint8Array(await res.arrayBuffer())),
+    };
+  }, path);
 }
 
 export async function noSidewaysScroll(page: Page) {

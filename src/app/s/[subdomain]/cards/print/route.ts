@@ -1,9 +1,8 @@
-import sharp from "sharp";
 import { buildCardsPdf, type CardData, type CardFormat } from "@/lib/id-card-pdf";
 import { getPublicSchool } from "@/lib/schools";
-import { downloadStudentPhoto } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
-import { getSite, photoUrl } from "@/lib/website";
+import { getSite } from "@/lib/website";
+import { logoForCard, photoForCard } from "../card-assets";
 
 // GET /cards/print?which=class&class=<id>&format=sheet
 // Builds the ID card PDF. cards_for_print() lets only the school's proprietor and admins
@@ -20,30 +19,6 @@ type Row = {
 
 const back = (message: string) =>
   new Response(null, { status: 303, headers: { Location: `/cards?print=${encodeURIComponent(message)}` } });
-
-/** Photos are stored as WebP; PDFs take JPEG. Cropped to the card's 4:5 photo box. */
-async function photoForCard(path: string | null) {
-  if (!path) return null;
-  const file = await downloadStudentPhoto(path);
-  if (!file) return null;
-  try {
-    return new Uint8Array(await sharp(file).resize(400, 500, { fit: "cover" }).jpeg({ quality: 85 }).toBuffer());
-  } catch {
-    return null;
-  }
-}
-
-async function logoForCard(path: string | null) {
-  if (!path) return null;
-  try {
-    const res = await fetch(photoUrl(path));
-    if (!res.ok) return null;
-    const png = await sharp(Buffer.from(await res.arrayBuffer())).resize(256, 256, { fit: "inside" }).png().toBuffer();
-    return new Uint8Array(png);
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(request: Request, ctx: RouteContext<"/s/[subdomain]/cards/print">) {
   const { subdomain } = await ctx.params;

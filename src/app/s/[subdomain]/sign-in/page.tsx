@@ -37,6 +37,11 @@ async function SignIn({
             That link has expired or was already used. Ask for a new one with “Forgot your password?” below.
           </p>
         )}
+        {query.idle === "1" && (
+          <p role="status" className="mt-4 rounded-[12px] bg-surface-sunk px-4 py-3 text-body">
+            You were signed out after 30 minutes without a scan, so nobody else can use this phone as you.
+          </p>
+        )}
         <SignInForm subdomain={subdomain} />
         <p className="mt-4 text-center">
           <Link href="/forgot-password" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-bold text-brand hover:bg-surface-sunk">

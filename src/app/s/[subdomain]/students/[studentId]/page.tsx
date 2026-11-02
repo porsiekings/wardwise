@@ -13,6 +13,7 @@ import { signStudentPhotos } from "@/lib/supabase/admin";
 import { ReissueForm, PrintOne } from "../../cards/card-controls";
 import { CardPreview } from "../../cards/card-preview";
 import { SchoolShell } from "../../school-shell";
+import { EarlyDismissalForm } from "../../today/gate-forms";
 import { issueCard } from "../actions";
 import { Avatar, showDate } from "../parts";
 import { currentClasses, requireRecordsManager } from "../records";
@@ -30,6 +31,8 @@ const SAVED: Record<string, string> = {
   main: "Main contact changed.",
   card: "Card made. It's ready to print.",
   reissued: "Old card blocked. The new card is ready to print.",
+  cleared: "Cleared to leave early today. The gate will show it at check-out.",
+  "pass-failed": "The day pass couldn't be made. Check your internet connection and try again.",
 };
 
 type CardRow = {
@@ -87,6 +90,8 @@ async function Student({
     }),
     supabase.rpc("card_history", { p_student_id: s.id }),
   ]);
+  const { data: dismissalRows } = await supabase.rpc("early_dismissal_today", { p_student_id: s.id });
+  const dismissal = (dismissalRows as { reason: string; by_name: string | null }[] | null)?.[0];
   const found = (list as Found[] | null) ?? [];
   const photos = await signStudentPhotos([s.photo_path ?? "", ...found.map((f) => f.photo_path ?? "")]);
   const photo = s.photo_path ? photos[s.photo_path] : null;
@@ -140,6 +145,24 @@ async function Student({
         <p className="mb-3 mt-1 text-caption text-ink-muted">Private. Shown only to staff allowed to see this student, and on the ID card.</p>
         <PhotoControls studentId={s.id} hasPhoto={!!s.photo_path} />
       </section>
+      {s.status === "active" && (
+        <section className="border-t border-line pt-5">
+          <h3 className="font-bold">Leaving early today</h3>
+          <p className="mb-3 mt-1 text-caption text-ink-muted">
+            {dismissal
+              ? `Cleared to leave early today${dismissal.by_name ? ` by ${dismissal.by_name}` : ""}: ${dismissal.reason}`
+              : "If a parent collects them before closing time, clear them here so the gate officer knows."}
+          </p>
+          <Sheet
+            label={dismissal ? "Change the reason" : "Clear to leave early"}
+            title={`Let ${s.full_name.split(" ")[0]} leave early today`}
+            description="Only for today. The gate shows the reason when they check out."
+            triggerClass={secondaryButtonClass}
+          >
+            <EarlyDismissalForm studentId={s.id} reason={dismissal?.reason} />
+          </Sheet>
+        </section>
+      )}
       <section className="border-t border-line pt-5">
         <h3 className="font-bold">Where the student is now</h3>
         <p className="mt-1 text-caption text-ink-muted">Records are never deleted. A student who leaves keeps their history.</p>
@@ -233,6 +256,16 @@ async function Student({
           </p>
           <PrintOne studentId={s.id} />
           {replaceCard}
+          <section className="border-t border-line pt-5">
+            <h3 className="font-bold">Forgot their card today?</h3>
+            <p className="mb-3 mt-1 text-caption text-ink-muted">
+              Print a day pass. It works at the gate today only, and their card keeps working.
+            </p>
+            <a href={`/cards/day-pass?student=${s.id}`} className={secondaryButtonClass}>
+              <PrintIcon className="h-5 w-5" />
+              Print a day pass
+            </a>
+          </section>
         </>
       ) : s.status === "active" ? (
         <EmptyState

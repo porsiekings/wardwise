@@ -70,8 +70,9 @@ function makeStudents(prefix, phoneBlock, seed) {
 }
 
 const SCHOOLS = [
-  { subdomain: "samdeb", prefix: "SAM", block: "1", seed: 7, teacher: "teacher@samdeb.wardwise.test" },
-  { subdomain: "echelon", prefix: "ECH", block: "2", seed: 11, teacher: "teacher@echelon.wardwise.test" },
+  // Samdeb's times come from the owner (2 November 2026): assembly at 7:45, close at 3:30.
+  { subdomain: "samdeb", prefix: "SAM", block: "1", seed: 7, teacher: "teacher@samdeb.wardwise.test", times: ["07:45", "07:45", "15:30"] },
+  { subdomain: "echelon", prefix: "ECH", block: "2", seed: 11, teacher: "teacher@echelon.wardwise.test", times: ["08:00", "08:15", "15:30"] },
 ];
 
 const password = () => {
@@ -113,6 +114,12 @@ for (const s of SCHOOLS) {
   // Stage 5: an ID card for every demo student (random codes; nothing printed yet).
   const { data: cards, error: cardError } = await db.rpc("platform_seed_cards", { p_subdomain: s.subdomain });
   console.log(cardError ? `  Cards skipped: ${cardError.message}` : `  ${cards} new ID cards`);
+  // Stage 6: school times, only where none are set yet (admins can change them).
+  const [start, late, close] = s.times;
+  const { error: timesError } = await db.rpc("platform_seed_school_times", {
+    p_subdomain: s.subdomain, p_start: start, p_late: late, p_close: close,
+  });
+  console.log(timesError ? `  Times skipped: ${timesError.message}` : `  School times: start ${start}, late after ${late}, close ${close}`);
 
   // One parent with more than one child, and one student, get a login.
   const { data: school } = await db.rpc("school_public", { p_subdomain: s.subdomain });

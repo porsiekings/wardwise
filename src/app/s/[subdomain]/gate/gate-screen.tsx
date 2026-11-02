@@ -21,7 +21,7 @@ const ManualSearch = dynamic(() => import("./manual-search").then((m) => m.Manua
 
 const IDLE_SIGN_OUT_MS = 30 * 60 * 1000;
 const GATE_KEY = "wardwise-gate-name";
-const bigButton = `inline-flex min-h-16 items-center justify-center gap-2.5 rounded-[20px] px-5 text-[18px] font-bold ${pressClass}`;
+const bigButton = `inline-flex min-h-16 min-w-0 items-center justify-center gap-2 rounded-[20px] px-3 text-[18px] font-bold ${pressClass}`;
 
 type Pending =
   | { kind: "scan"; code: string; method: "camera" | "scanner" }
@@ -314,7 +314,7 @@ export function GateScreen({
             </p>
           )}
 
-          <div className={`grid gap-3 ${ready ? "grid-cols-2" : "hidden"}`}>
+          <div className={`grid gap-3 ${ready ? "grid-cols-[repeat(2,minmax(0,1fr))]" : "hidden"}`}>
             <button
               type="button"
               onClick={cameraOn ? stopCamera : startCamera}
@@ -438,7 +438,7 @@ function Result({
       )}
 
       {result.state === "confirm_reentry" ? (
-        <div className="grid grid-cols-2 gap-3 bg-ink/10 p-4">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 bg-ink/10 p-4">
           <button type="button" disabled={busy} onClick={onConfirm} className={`${bigButton} bg-ink text-white`}>
             Yes, let them in
           </button>
@@ -533,7 +533,7 @@ function GateName({ gate, onChange }: { gate: string; onChange: (name: string) =
             <span className="mb-1 block font-bold">Gate name</span>
             <input name="gate" defaultValue={gate} maxLength={40} className={inputClass} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
             <button type="button" onClick={() => ref.current?.close()} className={`${bigButton} bg-surface-sunk text-ink`}>
               Cancel
             </button>

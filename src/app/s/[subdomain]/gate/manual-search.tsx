@@ -8,7 +8,7 @@ import { findStudents, type Found } from "./actions";
 // Search and manual entry at the gate (FR-5.7). Loaded only when the officer taps Search,
 // so the gate screen itself opens faster on slow phones.
 
-const bigButton = `inline-flex min-h-16 items-center justify-center gap-2.5 rounded-[20px] px-5 text-[18px] font-bold ${pressClass}`;
+const bigButton = `inline-flex min-h-16 min-w-0 items-center justify-center gap-2 rounded-[20px] px-3 text-[18px] font-bold ${pressClass}`;
 
 const REASONS = [
   { value: "forgot_card", label: "Forgot card" },
@@ -177,7 +177,7 @@ export function ManualSearch({
               {problem}
             </p>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
             <button type="button" onClick={() => setChosen(null)} className={`${bigButton} bg-surface-sunk text-ink`}>
               Back
             </button>

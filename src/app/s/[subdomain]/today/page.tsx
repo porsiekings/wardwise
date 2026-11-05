@@ -128,10 +128,10 @@ async function Today({
     ) : (
       <RowList>
         {entries.map((e) => (
-          <li key={e.event_id} className={`flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2.5 ${e.corrected_reason ? "opacity-70" : ""}`}>
+          <li key={e.event_id} className="flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2.5">
             <span
               className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-caption font-bold ${
-                e.kind === "in" ? "bg-success-tint text-success-ink" : "bg-blue-tint text-blue-ink"
+                e.corrected_reason ? "bg-surface-sunk text-ink" : e.kind === "in" ? "bg-success-tint text-success-ink" : "bg-blue-tint text-blue-ink"
               }`}
             >
               {e.kind === "in" ? "In" : "Out"}

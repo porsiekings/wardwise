@@ -480,10 +480,10 @@ function Recent({ recent }: { recent: RecentScan[] }) {
       ) : (
         <ol className="divide-y divide-line">
           {recent.map((r) => (
-            <li key={r.event_id} className={`flex items-center gap-3 px-1 py-2.5 ${r.corrected ? "opacity-60" : ""}`}>
+            <li key={r.event_id} className="flex items-center gap-3 px-1 py-2.5">
               <span
                 className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-caption font-bold ${
-                  r.kind === "in" ? "bg-success-tint text-success-ink" : "bg-blue-tint text-blue-ink"
+                  r.corrected ? "bg-surface-sunk text-ink" : r.kind === "in" ? "bg-success-tint text-success-ink" : "bg-blue-tint text-blue-ink"
                 }`}
               >
                 {r.kind === "in" ? "In" : "Out"}

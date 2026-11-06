@@ -62,3 +62,38 @@ export async function downloadStudentPhoto(path: string): Promise<Uint8Array | n
   const { data } = await adminClient().storage.from("student-photos").download(path);
   return data ? new Uint8Array(await data.arrayBuffer()) : null;
 }
+
+// ---------- Password reset by SMS code (Stage 7; the codes go through the practice sender) ----------
+
+/** Queues a code for an active account at this school with this phone. Says nothing either way. */
+export async function requestPhoneCode(subdomain: string, phone: string) {
+  await adminClient().rpc("phone_reset_request", { p_subdomain: subdomain, p_phone: phone });
+}
+
+/** The account whose code this is, or null (wrong, used, expired or tried 5 times). */
+export async function verifyPhoneCode(subdomain: string, phone: string, code: string): Promise<string | null> {
+  const { data } = await adminClient().rpc("phone_reset_verify", { p_subdomain: subdomain, p_phone: phone, p_code: code });
+  return (data as string | null) ?? null;
+}
+
+export async function setNewPassword(userId: string, password: string) {
+  const { error } = await adminClient().auth.admin.updateUserById(userId, { password });
+  return error;
+}
+
+/**
+ * The latest practice code sent to this phone, shown on screen ONLY when SHOW_PRACTICE_CODES=1
+ * (local practice and tests). A real deployment never sets it.
+ */
+export async function practiceCode(phone: string): Promise<string | null> {
+  if (process.env.SHOW_PRACTICE_CODES !== "1") return null;
+  const { data } = await adminClient()
+    .from("message")
+    .select("body")
+    .eq("kind", "password_code")
+    .eq("to_phone", phone)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as { body: string } | null)?.body.match(/\b\d{6}\b/)?.[0] ?? null;
+}

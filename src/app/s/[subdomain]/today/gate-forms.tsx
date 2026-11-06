@@ -13,11 +13,13 @@ export function SchoolTimesForm({
   start,
   late,
   close,
+  closeFriday,
   wait,
 }: {
   start: string | null;
   late: string | null;
   close: string | null;
+  closeFriday: string | null;
   wait: number;
 }) {
   const [state, action, pending] = useActionState<GateFormState, FormData>(saveSchoolTimes, {});
@@ -36,6 +38,13 @@ export function SchoolTimesForm({
           <input type="time" name="close" defaultValue={hhmm(close)} required className={inputClass} />
         </Field>
       </div>
+      <Field
+        label="Friday closing time (if different)"
+        hint="Leave empty if school closes at the same time every day."
+        error={f.close_friday}
+      >
+        <input type="time" name="close_friday" defaultValue={hhmm(closeFriday)} className={`${inputClass} sm:max-w-[12rem]`} />
+      </Field>
       <Field
         label="Wait before the same card counts again (seconds)"
         hint="A second scan of the same student within this time is ignored. Usually 30."

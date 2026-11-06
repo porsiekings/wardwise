@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, MiniStat, Pill, Row, RowList, todayInLagos } from "@/components/app";
+import { ActionButton } from "@/components/action-button";
 import { Sheet, Tabs, Toast } from "@/components/app-client";
 import { ClockIcon, GateIcon, StudentsIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
-import { cardClass, chipButtonClass, primaryButtonClass } from "@/components/ui";
+import { cardClass, chipButtonClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { timeOf } from "@/lib/gate";
 import { heroButtonClass, SchoolShell } from "../school-shell";
 import { Avatar } from "../students/parts";
+import { sendAbsenceAlerts } from "../messages/actions";
 import { requireRecordsManager } from "../students/records";
 import { CorrectEntryForm } from "./gate-forms";
 
@@ -72,11 +74,14 @@ async function Today({
 }) {
   const [{ subdomain }, query] = await Promise.all([params, searchParams]);
   const { supabase, me, school } = await requireRecordsManager(subdomain);
-  const [{ data: list }, { data: log }, { data: status }] = await Promise.all([
+  const [{ data: list }, { data: log }, { data: status }, { data: due }] = await Promise.all([
     supabase.rpc("gate_today"),
     supabase.rpc("gate_today_entries"),
     supabase.rpc("gate_status"),
+    supabase.rpc("absence_alerts_due"),
   ]);
+  const alertsDue = Number(due) || 0;
+  const alerted = typeof query.count === "string" ? Number(query.count) : 0;
   const students = (list as Student[] | null) ?? [];
   const entries = (log as Entry[] | null) ?? [];
   const ready = !!(status as { ready: boolean }[] | null)?.[0]?.ready;
@@ -191,6 +196,15 @@ async function Today({
       }
     >
       {query.saved === "fixed" && <Toast message="Entry cancelled. It's kept, crossed out, with your reason." />}
+      {query.saved === "absence" && (
+        <Toast
+          message={
+            alerted === 0
+              ? "No absence alerts were needed."
+              : `Absence alerts sent for ${alerted} ${alerted === 1 ? "student" : "students"}.`
+          }
+        />
+      )}
       {!ready && (
         <div className={`${cardClass} mb-5`}>
           <EmptyState
@@ -212,6 +226,26 @@ async function Today({
         <MiniStat value={late} label="late" tone="gold" icon={<ClockIcon />} />
         <MiniStat value={notIn.length} label="not in yet" tone="red" icon={<StudentsIcon />} />
       </div>
+      {ready && (
+        <section aria-labelledby="absence-title" className={`${cardClass} mt-4`}>
+          <h2 id="absence-title" className="font-bold">
+            Absence alerts
+          </h2>
+          <p className="mb-3 mt-1 text-caption text-ink-muted">
+            {alertsDue === 0
+              ? "Nobody is waiting for an absence alert. Each parent gets at most one a day."
+              : `${alertsDue} ${alertsDue === 1 ? "student has" : "students have"} not arrived and ${alertsDue === 1 ? "has" : "have"} no alert yet today. Their parents with consent get one message each.`}
+          </p>
+          {alertsDue > 0 && (
+            <ActionButton
+              action={sendAbsenceAlerts}
+              label={`Send absence alerts (${alertsDue})`}
+              pendingLabel="Sending…"
+              className={`${secondaryButtonClass} sm:w-auto`}
+            />
+          )}
+        </section>
+      )}
       <p className="mt-3 px-1 text-caption text-ink-muted">
         {manual === 0 ? "No manual entries today." : `${manual} manual ${manual === 1 ? "entry" : "entries"} today (shown in All entries).`}
       </p>

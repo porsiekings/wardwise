@@ -70,6 +70,8 @@ export type GuardianRecord = {
   address: string | null;
   consent_on: string | null;
   consent_method: string | null;
+  notify_arrivals: boolean;
+  notify_departures: boolean;
   login: { user_id: string; status: "active" | "disabled" } | null;
   children: {
     id: string;

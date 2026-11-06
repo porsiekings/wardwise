@@ -11,11 +11,15 @@ import { SchoolShell } from "../../school-shell";
 import { GiveLoginForm } from "../../students/[studentId]/student-controls";
 import { showDate } from "../../students/parts";
 import { requireRecordsManager } from "../../students/records";
+import { GuardianChoicesForm } from "../../messages/message-forms";
+import { MessageList } from "../../messages/message-list";
+import type { MessageRow } from "../../messages/parts";
 import { ConsentForm, GuardianForm } from "./guardian-forms";
 
 const SAVED_MESSAGES: Record<string, string> = {
   updated: "Details saved.",
   consent: "Consent recorded.",
+  choices: "Message choices saved.",
 };
 
 export default function GuardianPage(props: PageProps<"/s/[subdomain]/guardians/[guardianId]">) {
@@ -53,6 +57,12 @@ async function Guardian({
   if (error?.code === "P0002" || (!error && !data)) notFound();
   if (error) throw new Error("The parent's record could not be loaded.");
   const g = data as GuardianRecord;
+  const { data: sent } = await supabase
+    .from("message")
+    .select("id, created_at, kind, channel, to_phone, body, status, not_sent_reason, attempts, error, fallback_of")
+    .eq("guardian_id", g.id)
+    .order("created_at", { ascending: false })
+    .limit(10);
   const saved = typeof query.saved === "string" ? SAVED_MESSAGES[query.saved] : undefined;
   const back = g.children[0];
 
@@ -123,6 +133,20 @@ async function Guardian({
           ))}
         </RowList>
       )}
+
+      <SectionTitle>Messages</SectionTitle>
+      <section aria-label="Message choices" className={`${cardClass} mb-3`}>
+        {!g.consent_on && (
+          <p className="mb-3 rounded-[14px] bg-warning-tint px-4 py-3 font-bold text-warning-ink">
+            No messages go to this parent until their consent is recorded.
+          </p>
+        )}
+        <GuardianChoicesForm guardianId={g.id} arrivals={g.notify_arrivals} departures={g.notify_departures} />
+      </section>
+      <MessageList
+        rows={((sent as Omit<MessageRow, "student_name" | "guardian_name">[] | null) ?? []).map((m) => ({ ...m, student_name: null, guardian_name: null }))}
+        empty="No messages to this parent yet."
+      />
 
       <SectionTitle>Parent login</SectionTitle>
       {g.login ? (

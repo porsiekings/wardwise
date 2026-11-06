@@ -246,7 +246,10 @@ export default async function globalSetup() {
     "school times",
   );
   const run = Date.now().toString(36).toUpperCase();
-  const gateNames = ["Inout", "Blocked", "Manual", "Camera", "Mistake", "Lanes", "Early"].map((w) => `Gate ${w} ${run}`);
+  // Stage 7 adds Message (a parent with consent), Fallback (a parent whose practice WhatsApp
+  // always fails: a number ending in 99) and Absent (never scanned, for absence alerts).
+  const GATE_KEYS = ["inout", "blocked", "manual", "camera", "mistake", "lanes", "early", "message", "fallback", "absent"] as const;
+  const gateNames = GATE_KEYS.map((k) => `Gate ${k[0].toUpperCase()}${k.slice(1)} ${run}`);
   const { error: gateSeeded } = await admin.rpc("platform_seed_students", {
     p_subdomain: TEST_SCHOOLS.north.subdomain,
     p_teacher_email: "teacher@e2e-north.wardwise.test",
@@ -254,9 +257,9 @@ export default async function globalSetup() {
       admission_no: `GT/${run}-${i + 1}`,
       full_name,
       class: "JSS 2A",
-      p1_name: "Setup Mother North",
-      p1_relationship: "mother",
-      p1_phone: "0800 000 3001",
+      ...(GATE_KEYS[i] === "fallback"
+        ? { p1_name: "Setup Father Fallback", p1_relationship: "father", p1_phone: "0800 000 0099", consent: "yes" }
+        : { p1_name: "Setup Mother North", p1_relationship: "mother", p1_phone: "0800 000 3001", consent: "yes" }),
     })),
   });
   if (gateSeeded) throw new Error(`Gate students: ${gateSeeded.message}`);
@@ -299,9 +302,41 @@ export default async function globalSetup() {
   // The camera test points Chrome's fake camera at a picture of the camera student's card.
   writeFileSync(GATE_CAMERA_FILE, qrVideo(byName[gateNames[3]].token));
   process.env.E2E_GATE = JSON.stringify({
-    students: Object.fromEntries(["inout", "blocked", "manual", "camera", "mistake", "lanes", "early"].map((k, i) => [k, byName[gateNames[i]]])),
+    students: Object.fromEntries(GATE_KEYS.map((k, i) => [k, byName[gateNames[i]]])),
     otherSchoolToken: southCard!.token,
   });
+
+  // Stage 7: North uses Wardwise's own message wording at the start of every run.
+  must(await admin.from("message_template").delete().eq("school_id", northId), "message wording");
+  // Stage 7: a phone-number account just for the SMS password reset test, so no other test's
+  // password changes. Old codes are cleared, so the 3-an-hour limit never trips a rerun.
+  const resetPhone = "+2348000000107";
+  const resetPassword = newPassword();
+  let resetUser = list.users.find((u) => u.email === `${resetPhone.slice(1)}@phone.wardwise.invalid`);
+  if (resetUser) {
+    await admin.auth.admin.updateUserById(resetUser.id, { password: resetPassword, ban_duration: "none" });
+  } else {
+    const created = await admin.auth.admin.createUser({
+      email: `${resetPhone.slice(1)}@phone.wardwise.invalid`,
+      email_confirm: true,
+      phone: resetPhone,
+      phone_confirm: true,
+      password: resetPassword,
+    });
+    if (created.error) throw created.error;
+    resetUser = created.data.user!;
+  }
+  const { error: resetSeeded } = await admin.rpc("platform_seed_member", {
+    p_subdomain: TEST_SCHOOLS.north.subdomain,
+    p_user_id: resetUser.id,
+    p_full_name: "Rita Reset",
+    p_email: null,
+    p_phone: resetPhone,
+    p_role: "gate_officer",
+  });
+  if (resetSeeded) throw new Error(`Reset tester: ${resetSeeded.message}`);
+  must(await admin.from("password_reset_code").delete().eq("user_id", resetUser.id), "old reset codes");
+  process.env.E2E_RESET = JSON.stringify({ name: "Rita Reset", login: "0800 000 0107", password: resetPassword, school: "north" });
 
   // The dev server builds each page the first time it is opened, which can take
   // 20 seconds on a busy laptop. Open every page once now, so tests measure the app,
@@ -322,7 +357,7 @@ export default async function globalSetup() {
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
         "/students", "/students/new", "/students/import", "/classes", "/my-class", "/cards",
-        "/gate", "/today", "/settings/times",
+        "/gate", "/today", "/settings/times", "/messages", "/settings/messages",
       ].map(
         (p) => school + p,
       ),

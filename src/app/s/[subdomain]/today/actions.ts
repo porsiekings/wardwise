@@ -25,14 +25,19 @@ export async function saveSchoolTimes(_prev: GateFormState, form: FormData): Pro
   const start = text(form, "start");
   const late = text(form, "late");
   const close = text(form, "close");
+  const closeFriday = text(form, "close_friday");
   const wait = Number(text(form, "wait"));
   const fields: Record<string, string> = {};
   if (!isTime(start)) fields.start = "Enter the time school starts.";
   if (!isTime(late)) fields.late = "Enter the time after which students are late.";
   if (!isTime(close)) fields.close = "Enter the time school closes.";
+  if (closeFriday && !isTime(closeFriday)) fields.close_friday = "Enter Friday's closing time, or leave it empty.";
   if (!Number.isInteger(wait) || wait < 5 || wait > 300) fields.wait = "Enter a number of seconds from 5 to 300.";
   if (!fields.late && !fields.start && late < start) fields.late = "Late can't be before the start time.";
   if (!fields.close && !fields.late && close <= late) fields.close = "Closing time must be after the late time.";
+  if (closeFriday && !fields.close_friday && !fields.late && closeFriday <= late) {
+    fields.close_friday = "Friday's closing time must be after the late time.";
+  }
   if (Object.keys(fields).length) return { fields };
 
   const supabase = await createSessionClient();
@@ -41,6 +46,7 @@ export async function saveSchoolTimes(_prev: GateFormState, form: FormData): Pro
     p_late: late,
     p_close: close,
     p_duplicate_seconds: wait,
+    p_close_friday: closeFriday || null,
   });
   if (error) return { error: explain(error) };
   return { goTo: "/settings/times?saved=times" };

@@ -147,8 +147,8 @@ test("forgotten password: the email link lets them choose a new one", async ({ p
   const since = Date.now();
 
   await page.goto(at(schoolHost("south"), "/forgot-password"));
-  await page.getByLabel("Email address").fill(who.login);
-  await page.getByRole("button", { name: "Send me a link" }).click();
+  await page.getByLabel("Email or phone number").fill(who.login);
+  await page.getByRole("button", { name: "Send me a link or code" }).click();
   await expect(page.getByText(`If ${who.login} has an account at this school`)).toBeVisible();
 
   // Read the email from the local test mailbox (nothing real is sent).

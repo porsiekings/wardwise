@@ -4,7 +4,18 @@ import { headers } from "next/headers";
 import { parseLoginId } from "@/lib/login-id";
 import { checkPassword } from "@/lib/passwords";
 import { ROLES, type Role } from "@/lib/roles";
-import { createSignInAccount, removeUnusedAccount, setSignInBlocked, setTemporaryPassword } from "@/lib/supabase/admin";
+import { after } from "next/server";
+import { sendDueMessages } from "@/lib/messaging/send";
+import {
+  createSignInAccount,
+  practiceCode,
+  removeUnusedAccount,
+  requestPhoneCode,
+  setNewPassword,
+  setSignInBlocked,
+  setTemporaryPassword,
+  verifyPhoneCode,
+} from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 
 // Actions never redirect on the server (that would skip the address routing);
@@ -16,6 +27,9 @@ export type FormState = {
   notice?: string;
   temporaryPassword?: string;
   personId?: string;
+  /** Password reset by SMS: the phone a code was sent to, and (practice only) the code. */
+  codeFor?: string;
+  practiceCode?: string;
 };
 
 // Same message for a wrong password and for an account at another school, so nobody
@@ -65,20 +79,50 @@ export async function signOut(): Promise<FormState> {
 
 // ---------- Passwords ----------
 
-export async function forgotPassword(_prev: FormState, form: FormData): Promise<FormState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const id = parseLoginId(email);
-  if (id?.kind !== "email") return { fields: { email: "Enter the email address you sign in with." } };
+export async function forgotPassword(subdomain: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const id = parseLoginId(String(form.get("login") ?? ""));
+  if (!id) return { fields: { login: "Enter the email address or phone number you sign in with." } };
+
+  if (id.kind === "phone") {
+    // A 6-digit code by SMS (practice sender only in this stage). The same answer whether or
+    // not the number has an account here.
+    await requestPhoneCode(subdomain, id.phone);
+    after(() => sendDueMessages());
+    return { codeFor: id.phone, practiceCode: (await practiceCode(id.phone)) ?? undefined };
+  }
 
   const h = await headers();
   const host = h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
   const supabase = await createSessionClient();
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${proto}://${host}/auth/confirm` });
+  await supabase.auth.resetPasswordForEmail(id.email, { redirectTo: `${proto}://${host}/auth/confirm` });
   // The same answer whether or not the address has an account here.
   return {
-    notice: `If ${email} has an account at this school, we've sent it a link to choose a new password. It can take a minute to arrive.`,
+    notice: `If ${id.email} has an account at this school, we've sent it a link to choose a new password. It can take a minute to arrive.`,
   };
+}
+
+export async function resetWithCode(subdomain: string, phone: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const code = String(form.get("code") ?? "").replace(/\s/g, "");
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (!/^\d{6}$/.test(code)) return { codeFor: phone, fields: { code: "Enter the 6-digit code from the text message." } };
+  const problem = checkPassword(password);
+  if (problem) return { codeFor: phone, fields: { password: problem } };
+  if (password !== confirm) return { codeFor: phone, fields: { confirm: "The two passwords don't match." } };
+
+  const userId = await verifyPhoneCode(subdomain, phone, code);
+  if (!userId) {
+    return { codeFor: phone, fields: { code: "That code is wrong or has expired. Check it, or ask for a new one." } };
+  }
+  const error = await setNewPassword(userId, password);
+  if (error) {
+    return {
+      codeFor: phone,
+      fields: { password: error.code === "weak_password" ? "Use at least 10 characters, with letters and numbers." : "That password can't be used. Try another." },
+    };
+  }
+  return { goTo: "/sign-in?reset=done" };
 }
 
 export async function changePassword(subdomain: string, _prev: FormState, form: FormData): Promise<FormState> {

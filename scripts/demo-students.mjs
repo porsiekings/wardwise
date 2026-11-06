@@ -70,8 +70,9 @@ function makeStudents(prefix, phoneBlock, seed) {
 }
 
 const SCHOOLS = [
-  // Samdeb's times come from the owner (2 November 2026): assembly at 7:45, close at 3:30.
-  { subdomain: "samdeb", prefix: "SAM", block: "1", seed: 7, teacher: "teacher@samdeb.wardwise.test", times: ["07:45", "07:45", "15:30"] },
+  // Samdeb's times come from the owner: assembly at 7:45 (late after 7:45, 2 November 2026);
+  // close at 4:00 pm, and 1:00 pm on Fridays (5 November 2026).
+  { subdomain: "samdeb", prefix: "SAM", block: "1", seed: 7, teacher: "teacher@samdeb.wardwise.test", times: ["07:45", "07:45", "16:00", "13:00"] },
   { subdomain: "echelon", prefix: "ECH", block: "2", seed: 11, teacher: "teacher@echelon.wardwise.test", times: ["08:00", "08:15", "15:30"] },
 ];
 
@@ -115,11 +116,11 @@ for (const s of SCHOOLS) {
   const { data: cards, error: cardError } = await db.rpc("platform_seed_cards", { p_subdomain: s.subdomain });
   console.log(cardError ? `  Cards skipped: ${cardError.message}` : `  ${cards} new ID cards`);
   // Stage 6: school times, only where none are set yet (admins can change them).
-  const [start, late, close] = s.times;
+  const [start, late, close, closeFriday = null] = s.times;
   const { error: timesError } = await db.rpc("platform_seed_school_times", {
-    p_subdomain: s.subdomain, p_start: start, p_late: late, p_close: close,
+    p_subdomain: s.subdomain, p_start: start, p_late: late, p_close: close, p_close_friday: closeFriday,
   });
-  console.log(timesError ? `  Times skipped: ${timesError.message}` : `  School times: start ${start}, late after ${late}, close ${close}`);
+  console.log(timesError ? `  Times skipped: ${timesError.message}` : `  School times: start ${start}, late after ${late}, close ${close}${closeFriday ? ` (Friday ${closeFriday})` : ""}`);
 
   // One parent with more than one child, and one student, get a login.
   const { data: school } = await db.rpc("school_public", { p_subdomain: s.subdomain });

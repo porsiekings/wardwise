@@ -128,7 +128,7 @@ async function signInGateOfficer(browser) {
     p_role: "gate_officer",
   });
   if (seeded.error) throw new Error(`Speed check gate officer: ${seeded.error.message}`);
-  await db.rpc("platform_seed_school_times", { p_subdomain: "samdeb", p_start: "07:45", p_late: "07:45", p_close: "15:30" });
+  await db.rpc("platform_seed_school_times", { p_subdomain: "samdeb", p_start: "07:45", p_late: "07:45", p_close: "16:00", p_close_friday: "13:00" });
 
   // Sign in through the real form, then copy the session into the browser's main profile,
   // which is the one Lighthouse uses.

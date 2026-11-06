@@ -27,12 +27,21 @@ export type Entry = {
     kind?: string;
     note?: string;
     gate?: string;
+    budget?: number | null;
     start?: string;
     late?: string;
     close?: string;
+    close_friday?: string;
   };
 };
 
+const TEMPLATE_NAME: Record<string, string> = {
+  check_in: "arrived",
+  check_in_late: "arrived late",
+  check_out: "left school",
+  check_out_early: "left early",
+  absence: "absence alert",
+};
 const MANUAL_REASON: Record<string, string> = { forgot_card: "forgot card", damaged_card: "damaged card", other: "other" };
 /** "08:15:00" -> "8:15". */
 const hm = (t?: string) => (t ? t.slice(0, 5).replace(/^0/, "") : "?");
@@ -144,20 +153,30 @@ export function describe(e: Entry): string {
     case "day_pass_issued":
       return `${who} printed a day pass for ${them}`;
     case "school_times_changed":
-      return `${who} set the school day: start ${hm(e.details.start)}, late after ${hm(e.details.late)}, close ${hm(e.details.close)}`;
+      return `${who} set the school day: start ${hm(e.details.start)}, late after ${hm(e.details.late)}, close ${hm(e.details.close)}${e.details.close_friday ? ` (Friday ${hm(e.details.close_friday)})` : ""}`;
+    // Stage 7: parent messages (practice mode).
+    case "absence_alerts_sent":
+      return `${who} sent absence alerts for ${e.details.count === 1 ? "1 student" : `${e.details.count ?? 0} students`}`;
+    case "message_template_changed":
+      return `${who} changed the wording of the "${TEMPLATE_NAME[e.details.kind ?? ""] ?? "parent"}" message`;
+    case "message_budget_changed":
+      return `${who} ${e.details.budget ? `set the monthly message limit to ${e.details.budget}` : "removed the monthly message limit"}`;
+    case "password_reset_by_sms":
+      return `${who} chose a new password with a code sent by text message`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }
 }
 
 
-export type EntryKind = "account" | "student" | "card" | "gate" | "website" | "owner";
+export type EntryKind = "account" | "student" | "card" | "gate" | "message" | "website" | "owner";
 
 /** Which family an action belongs to, for its colour and icon. */
 export function kindOf(action: string): EntryKind {
   if (action.startsWith("owner_") || action.startsWith("proprietor_")) return "owner";
   if (action.startsWith("card")) return "card";
   if (/^(gate|early_dismissal|day_pass|school_times)/.test(action)) return "gate";
+  if (/^(absence_alerts|message_)/.test(action)) return "message";
   if (/^(website|news|gallery|logo|photo_uploaded)/.test(action)) return "website";
   if (/^(student|guardian|class|school_year|students_imported)/.test(action)) return "student";
   return "account";

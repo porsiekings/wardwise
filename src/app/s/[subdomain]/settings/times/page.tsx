@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { Toast } from "@/components/app-client";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
-import { SchoolShell } from "../../school-shell";
+import Link from "next/link";
+import { heroButtonClass, SchoolShell } from "../../school-shell";
 import { requireRecordsManager } from "../../students/records";
 import { SchoolTimesForm } from "../../today/gate-forms";
 
@@ -24,7 +25,13 @@ export default function SchoolTimesPage(props: PageProps<"/s/[subdomain]/setting
   );
 }
 
-type Times = { start_time: string | null; late_after: string | null; close_time: string | null; duplicate_seconds: number };
+type Times = {
+  start_time: string | null;
+  late_after: string | null;
+  close_time: string | null;
+  close_time_friday: string | null;
+  duplicate_seconds: number;
+};
 
 async function Times({
   params,
@@ -45,6 +52,11 @@ async function Times({
       me={me}
       current="times"
       title="School times"
+      actions={
+        <Link href="/settings/messages" className={heroButtonClass}>
+          Message wording
+        </Link>
+      }
       subtitle="The gate uses these to mark students late and to spot early leavers."
     >
       {query.saved === "times" && <Toast message="School times saved. The gate uses them straight away." />}
@@ -58,6 +70,7 @@ async function Times({
           start={t?.start_time ?? null}
           late={t?.late_after ?? null}
           close={t?.close_time ?? null}
+          closeFriday={t?.close_time_friday ?? null}
           wait={t?.duplicate_seconds ?? 30}
         />
       </section>

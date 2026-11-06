@@ -72,6 +72,9 @@ const SCREENS: Screen[] = [
   { name: "gate", host: NORTH, path: () => "/gate", as: "gate" },
   { name: "gate-today", host: NORTH, path: () => "/today", as: "admin" },
   { name: "school-times", host: NORTH, path: () => "/settings/times", as: "admin" },
+  // Stage 7: parent messages (practice mode).
+  { name: "messages", host: NORTH, path: () => "/messages", as: "admin" },
+  { name: "message-wording", host: NORTH, path: () => "/settings/messages", as: "admin" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};

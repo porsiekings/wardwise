@@ -87,6 +87,16 @@ insert into public.attendance_correction (school_id, event_id, reason) values
 insert into public.early_dismissal (school_id, student_id, day, reason) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', current_date, 'Fixture A'),
   ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', current_date, 'Fixture B');
+-- Stage 7: parent messages, wording and password codes.
+insert into public.message_template (school_id, kind, body) values
+  ('00000000-0000-0000-0000-0000000000aa', 'check_in', 'Fixture A {first_name}'),
+  ('00000000-0000-0000-0000-0000000000bb', 'check_in', 'Fixture B {first_name}');
+insert into public.message (school_id, guardian_id, student_id, kind, channel, to_phone, body, day) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a004', '00000000-0000-0000-0000-00000000a003', 'check_in', 'whatsapp', '+2348000000901', 'Fixture A', current_date),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b004', '00000000-0000-0000-0000-00000000b003', 'check_in', 'whatsapp', '+2348000000901', 'Fixture B', current_date);
+insert into public.password_reset_code (school_id, user_id, code_hash, expires_at)
+  select m.school_id, m.user_id, 'fixture', now() from public.school_member m
+  where m.role = 'gate_officer' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 -- Each school's parent and student accounts point at their own records, and the teacher
 -- leads the class, so every role really can see something at their own school.
 update public.school_member m set guardian_id = case m.school_id

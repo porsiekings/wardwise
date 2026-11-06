@@ -12,6 +12,8 @@ import { capitalise, initials, statusLabel, type StudentRecord } from "@/lib/stu
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { ReissueForm, PrintOne } from "../../cards/card-controls";
 import { CardPreview } from "../../cards/card-preview";
+import { MessageList } from "../../messages/message-list";
+import type { MessageRow } from "../../messages/parts";
 import { SchoolShell } from "../../school-shell";
 import { EarlyDismissalForm } from "../../today/gate-forms";
 import { issueCard } from "../actions";
@@ -90,7 +92,20 @@ async function Student({
     }),
     supabase.rpc("card_history", { p_student_id: s.id }),
   ]);
-  const { data: dismissalRows } = await supabase.rpc("early_dismissal_today", { p_student_id: s.id });
+  const [{ data: dismissalRows }, { data: sentRows }] = await Promise.all([
+    supabase.rpc("early_dismissal_today", { p_student_id: s.id }),
+    supabase
+      .from("message")
+      .select("id, created_at, kind, channel, to_phone, body, status, not_sent_reason, attempts, error, fallback_of")
+      .eq("student_id", s.id)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+  const sent: MessageRow[] = ((sentRows as Omit<MessageRow, "student_name" | "guardian_name">[] | null) ?? []).map((m) => ({
+    ...m,
+    student_name: null,
+    guardian_name: null,
+  }));
   const dismissal = (dismissalRows as { reason: string; by_name: string | null }[] | null)?.[0];
   const found = (list as Found[] | null) ?? [];
   const photos = await signStudentPhotos([s.photo_path ?? "", ...found.map((f) => f.photo_path ?? "")]);
@@ -335,7 +350,19 @@ async function Student({
               initial={tab}
               tabs={[
                 { key: "details", label: "Details", content: details },
-                { key: "parents", label: `Parents (${s.guardians.length})`, content: parents },
+                {
+                  key: "parents",
+                  label: `Parents (${s.guardians.length})`,
+                  content: (
+                    <>
+                      {parents}
+                      <section className="mt-6 border-t border-line pt-5">
+                        <h3 className="mb-3 font-bold">Messages to parents</h3>
+                        <MessageList rows={sent} empty="No messages yet. They appear here after the gate scans this student." />
+                      </section>
+                    </>
+                  ),
+                },
                 { key: "card", label: "ID card", content: idCard },
               ]}
             />

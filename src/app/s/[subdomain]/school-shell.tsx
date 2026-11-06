@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import {
   CardIcon,
+  ChatIcon,
   ChevronIcon,
   ClassesIcon,
   ClockIcon,
+  EditIcon,
   GateIcon,
   HomeIcon,
   LogIcon,
@@ -30,6 +32,8 @@ export type ShellPage =
   | "today"
   | "gate"
   | "times"
+  | "messages"
+  | "wording"
   | "students"
   | "classes"
   | "cards"
@@ -50,16 +54,19 @@ const AUDIT: Place = { key: "audit", href: "/audit", label: "Audit log", Icon: L
 const TODAY: Place = { key: "today", href: "/today", label: "Today at the gate", Icon: ClockIcon };
 const GATE: Place = { key: "gate", href: "/gate", label: "Gate screen", Icon: GateIcon };
 const TIMES: Place = { key: "times", href: "/settings/times", label: "School times", Icon: ClockIcon };
+const MESSAGES: Place = { key: "messages", href: "/messages", label: "Messages", Icon: ChatIcon };
+const WORDING: Place = { key: "wording", href: "/settings/messages", label: "Message wording", Icon: EditIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
   if (isPeopleManager(me.role)) {
     return {
-      all: [HOME, TODAY, GATE, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
+      // Message wording is one tap from Messages and School times, so the laptop menu fits on one screen.
+      all: [HOME, TODAY, GATE, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [TODAY, GATE, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
+      more: [TODAY, GATE, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES, WORDING],
     };
   }
   if (me.role === "teacher") return { all: [HOME, MY_CLASS], bar: [HOME, MY_CLASS], barEnd: [], more: [] };
@@ -154,19 +161,19 @@ export function SchoolShell({
         {/* Laptops: the side menu. */}
         {me && (
           <aside className="hidden border-r border-line bg-surface lg:block">
-            <div className="sticky top-0 flex h-dvh flex-col gap-1 px-3.5 py-5">
+            <div className="sticky top-0 flex h-dvh flex-col gap-1 overflow-y-auto px-3.5 py-5">
               <div className="flex items-center gap-3 px-2 pb-5">
                 <SchoolMark school={school} />
                 <p className="font-bold leading-tight">{school.name}</p>
               </div>
               <nav aria-label="Main">
-                <ul className="space-y-1">
+                <ul className="space-y-0.5">
                   {places.all.map(({ key, href, label, Icon }) => (
                     <li key={key}>
                       <Link
                         href={href}
                         aria-current={current === key ? "page" : undefined}
-                        className={`flex min-h-[50px] items-center gap-3.5 rounded-[14px] px-3.5 font-bold ${pressClass} ${
+                        className={`flex min-h-12 items-center gap-3.5 rounded-[14px] px-3.5 font-bold ${pressClass} ${
                           current === key
                             ? "bg-brand text-on-brand shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--color-brand)_90%,transparent)]"
                             : "text-ink-muted hover:bg-surface-sunk hover:text-ink"
@@ -187,13 +194,13 @@ export function SchoolShell({
                   <b className="block truncate">{me.full_name}</b>
                   <span className="text-caption text-ink-muted">{roleLabel[me.role]}</span>
                 </span>
+                <ActionButton
+                  action={signOut}
+                  label="Sign out"
+                  pendingLabel="Signing out…"
+                  className={`flex min-h-12 shrink-0 items-center rounded-[14px] px-3 font-bold text-ink-muted hover:bg-surface-sunk hover:text-ink ${pressClass}`}
+                />
               </div>
-              <ActionButton
-                action={signOut}
-                label="Sign out"
-                pendingLabel="Signing out…"
-                className={`flex min-h-12 w-full items-center rounded-[14px] px-3.5 font-bold text-ink-muted hover:bg-surface-sunk hover:text-ink ${pressClass}`}
-              />
             </div>
           </aside>
         )}

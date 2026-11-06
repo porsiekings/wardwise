@@ -175,6 +175,21 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Samdeb's school day (owner, 2 November 2026):** assembly starts at 7:45 and school closes at 3:30. The gate uses start 7:45, late after 7:45 sharp (no grace minutes, confirmed by the owner) and close 3:30. Admins can change these on the School times page.
   - **Speed check:** the gate screen (signed in as a test gate officer) joins the Lighthouse check at 90+.
 
+- **5 November 2026, owner's answers on the gate:**
+  - **Samdeb's day:** late after 7:45; closes at 4:00 pm Monday to Thursday and **1:00 pm on Friday**. Schools may now set a separate Friday closing time.
+  - **Gate devices:** any phone, tablet, or laptop with a USB scanner.
+  - **Gate phones** sign out after 30 minutes without use (Wardwise's recommendation; the owner left it to us).
+- **5 November 2026, Stage 7 (parent messages), built in PRACTICE MODE ONLY (CLAUDE.md rule 5):**
+  - **No code can reach a real phone.** The only sender is a practice one. It "delivers" only to the clearly fake 0800 000 numbers, and `MESSAGING_MODE` must be `sandbox`, or nothing is sent. Real WhatsApp and SMS need the owner's written approval, the legal check, and a provider.
+  - **Every scan queues its messages in the same step,** so the gate never waits. WhatsApp is tried first, then up to 3 tries in all, a little later each time, then an SMS takes its place.
+  - **Only parents with consent recorded are messaged.** Others show as "Not sent: no consent recorded".
+  - **Parents' choices:** the office can switch arrival or departure messages off for a parent. Absence alerts can't be switched off (safety).
+  - **Absence alerts** are sent from Today at the gate, at most once a day per child. **Automatic sending at 9:00 comes in Stage 8, with the holiday calendar,** so no alert goes out on a holiday (Wardwise's recommendation, 5 November 2026).
+  - **Monthly message limit: warnings only** (at 80% and 100%). Messages are never stopped, because parents rely on them to know their child is safe (Wardwise's recommendation, 5 November 2026).
+  - **Wording:** each school can write its own, and it must name the child ({first_name}).
+  - **Password reset by text:** a 6-digit code, kept only as a hash, that works for 10 minutes and can be tried 5 times; at most 3 codes an hour. Codes appear on screen only when `SHOW_PRACTICE_CODES=1` (local practice and tests, never a real deployment). Admins never see codes.
+  - **Kept for later:** the scheduled job that sends retries every minute is switched on with hosting (Stage 10). Until then the sender runs after each scan, after absence alerts and password codes, and from "Send waiting messages".
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk

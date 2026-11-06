@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import type { GateResult } from "@/lib/gate";
+import { sendDueMessages } from "@/lib/messaging/send";
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -34,6 +36,8 @@ async function withPhoto(result: GateResult): Promise<GateResult> {
 }
 
 async function reply(supabase: Awaited<ReturnType<typeof createSessionClient>>, result: GateResult): Promise<GateReply> {
+  // Parents' messages are sent after the officer has the answer, so the scan never waits.
+  if (result.state === "checked_in" || result.state === "checked_out") after(() => sendDueMessages());
   const [withLink, { data: recent }] = await Promise.all([withPhoto(result), supabase.rpc("gate_recent")]);
   return { result: withLink, recent: (recent as RecentScan[] | null) ?? undefined };
 }

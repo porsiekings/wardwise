@@ -37,6 +37,11 @@ async function SignIn({
             That link has expired or was already used. Ask for a new one with “Forgot your password?” below.
           </p>
         )}
+        {query.reset === "done" && (
+          <p role="status" className="mt-4 rounded-[12px] bg-success-tint px-4 py-3 text-body text-success-ink">
+            Your new password is saved. Sign in with it now.
+          </p>
+        )}
         {query.idle === "1" && (
           <p role="status" className="mt-4 rounded-[12px] bg-surface-sunk px-4 py-3 text-body">
             You were signed out after 30 minutes without a scan, so nobody else can use this phone as you.

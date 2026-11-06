@@ -108,7 +108,7 @@ async function Home({
 // ---------- Proprietor and school admins ----------
 
 async function ManagerHome({ supabase }: { supabase: Client }) {
-  const [{ data }, { data: log }, { data: gateData }, { data: statusData }] = await Promise.all([
+  const [{ data }, { data: log }, { data: gateData }, { data: statusData }, { data: budgetData }] = await Promise.all([
     supabase.rpc("dashboard_summary"),
     // Sign-ins are left out here (they're in the full audit log): the home page shows work done.
     supabase
@@ -120,7 +120,9 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
       .limit(5),
     supabase.rpc("gate_today_summary"),
     supabase.rpc("gate_status"),
+    supabase.rpc("message_budget_status"),
   ]);
+  const budget = (budgetData as { used: number; budget: number | null; level: string }[] | null)?.[0];
   const gate = (gateData as { in_school: number; left_school: number; late: number; not_arrived: number }[] | null)?.[0];
   const gateReady = !!(statusData as { ready: boolean }[] | null)?.[0]?.ready;
   const s = (data as Summary[] | null)?.[0] ?? {
@@ -138,6 +140,15 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
   else if (s.classes === 0) todo.push({ title: "Add your classes", detail: "JSS 1 to SS 3, with their arms", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.students === 0) todo.push({ title: "Add your students", detail: "Import your register in one go", href: "/students/import", tone: "brand", Icon: UploadIcon });
   if (!gateReady) todo.push({ title: "Set the school times", detail: "The gate needs them to mark late arrivals", href: "/settings/times", tone: "gold", Icon: ClockIcon });
+  if (budget && (budget.level === "near" || budget.level === "reached")) {
+    todo.push({
+      title: budget.level === "reached" ? "Monthly message limit reached" : "Message limit nearly reached",
+      detail: `${budget.used} of ${budget.budget} messages used this month`,
+      href: "/settings/messages",
+      tone: "red",
+      Icon: ShieldIcon,
+    });
+  }
   if (s.cards_to_print > 0) todo.push({ title: "Print ID cards", detail: "New students and replaced cards", href: "/cards", tone: "gold", Icon: PrintIcon, count: s.cards_to_print });
   if (s.without_consent > 0) todo.push({ title: "Record parents' consent", detail: "Needed before any message is sent", href: "/students", tone: "red", Icon: ShieldIcon, count: s.without_consent });
   if (s.without_parent > 0) todo.push({ title: "Add a parent", detail: `${plural(s.without_parent, "A student has", "Students have")} no parent on file`, href: "/students", tone: "brand", Icon: PeopleIcon, count: s.without_parent });

@@ -12,6 +12,11 @@ jobs:
     timeout-minutes: 30
     env:
       CI: true
+      # Practice messaging for the tests (Stage 7): no real phones, retries straight away, and
+      # SMS reset codes shown on screen so the browser tests can type them.
+      MESSAGING_MODE: sandbox
+      MESSAGING_RETRY_SECONDS: "0"
+      SHOW_PRACTICE_CODES: "1"
     steps:
       - uses: actions/checkout@v7
 

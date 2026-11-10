@@ -12,7 +12,10 @@ import { capitalise, initials, statusLabel, type StudentRecord } from "@/lib/stu
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { ReissueForm, PrintOne } from "../../cards/card-controls";
 import { CardPreview } from "../../cards/card-preview";
+import { lagosToday } from "../../reports/report-query";
 import { MessageList } from "../../messages/message-list";
+import type { DayRow, SummaryRow } from "@/lib/attendance";
+import { AttendanceTab } from "./attendance-tab";
 import type { MessageRow } from "../../messages/parts";
 import { SchoolShell } from "../../school-shell";
 import { EarlyDismissalForm } from "../../today/gate-forms";
@@ -34,6 +37,8 @@ const SAVED: Record<string, string> = {
   card: "Card made. It's ready to print.",
   reissued: "Old card blocked. The new card is ready to print.",
   cleared: "Cleared to leave early today. The gate will show it at check-out.",
+  excused: "Absence excused. It shows in every report.",
+  unexcused: "Excuse removed.",
   "pass-failed": "The day pass couldn't be made. Check your internet connection and try again.",
 };
 
@@ -101,6 +106,43 @@ async function Student({
       .order("created_at", { ascending: false })
       .limit(10),
   ]);
+  // Attendance (Stage 8): the chosen month, this term's totals and the month's holidays.
+  const today = lagosToday();
+  const month = typeof raw.month === "string" && /^\d{4}-\d{2}$/.test(raw.month) && raw.month <= today.slice(0, 7) ? raw.month : today.slice(0, 7);
+  const monthEndDate = new Date(`${month}-01T12:00:00Z`);
+  monthEndDate.setUTCMonth(monthEndDate.getUTCMonth() + 1);
+  monthEndDate.setUTCDate(0);
+  const monthEnd = monthEndDate.toISOString().slice(0, 10) < today ? monthEndDate.toISOString().slice(0, 10) : today;
+  const { data: termRows } = year
+    ? await supabase.from("term").select("number, starts_on, ends_on").eq("academic_year_id", year.id).order("number")
+    : { data: [] };
+  const termList = (termRows as { number: number; starts_on: string; ends_on: string }[] | null) ?? [];
+  const term = termList.find((t) => t.starts_on <= today && today <= t.ends_on) ?? termList.filter((t) => t.starts_on <= today).at(-1);
+  const [{ data: monthDays }, { data: holidayRows }, { data: termTotals }] = await Promise.all([
+    supabase.rpc("attendance_days", { p_from: `${month}-01`, p_to: monthEnd, p_class_id: null, p_student_id: s.id }),
+    supabase.from("non_school_day").select("day, name").gte("day", `${month}-01`).lte("day", monthEnd),
+    term
+      ? supabase.rpc("attendance_summary", {
+          p_from: term.starts_on,
+          p_to: today < term.ends_on ? today : term.ends_on,
+          p_class_id: null,
+          p_student_id: s.id,
+        })
+      : Promise.resolve({ data: [] }),
+  ]);
+  const attendance = (
+    <AttendanceTab
+      studentId={s.id}
+      month={month}
+      today={today}
+      days={(monthDays as DayRow[] | null) ?? []}
+      holidays={(holidayRows as { day: string; name: string }[] | null) ?? []}
+      term={(termTotals as SummaryRow[] | null)?.[0] ?? null}
+      termName={term ? ["", "First term", "Second term", "Third term"][term.number] : null}
+      manager
+    />
+  );
+
   const sent: MessageRow[] = ((sentRows as Omit<MessageRow, "student_name" | "guardian_name">[] | null) ?? []).map((m) => ({
     ...m,
     student_name: null,
@@ -321,7 +363,7 @@ async function Student({
       back={{ href: listHref("/students", query), label: "Back to students" }}
     >
       {saved && <Toast message={saved} />}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(360px,440px)_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(360px,440px)_minmax(0,1fr)]">
         <div className="hidden xl:block">
           <StudentList found={found} photos={photos} query={query} selectedId={s.id} hasYear={!!year} />
         </div>
@@ -346,6 +388,8 @@ async function Student({
           </div>
           <div className="mt-5">
             <Tabs
+              // A link to another tab (?tab=attendance) opens it, even when the page was open before.
+              key={tab}
               label={`${s.full_name}'s record`}
               initial={tab}
               tabs={[
@@ -363,6 +407,7 @@ async function Student({
                     </>
                   ),
                 },
+                { key: "attendance", label: "Attendance", content: attendance },
                 { key: "card", label: "ID card", content: idCard },
               ]}
             />

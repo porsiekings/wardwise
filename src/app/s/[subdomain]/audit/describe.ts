@@ -28,6 +28,9 @@ export type Entry = {
     note?: string;
     gate?: string;
     budget?: number | null;
+    day?: string;
+    on?: boolean;
+    at?: string;
     start?: string;
     late?: string;
     close?: string;
@@ -163,6 +166,19 @@ export function describe(e: Entry): string {
       return `${who} ${e.details.budget ? `set the monthly message limit to ${e.details.budget}` : "removed the monthly message limit"}`;
     case "password_reset_by_sms":
       return `${who} chose a new password with a code sent by text message`;
+    // Stage 8: attendance and the school calendar.
+    case "non_school_day_set":
+      return `${who} marked ${e.details.day ?? "a day"} as a day without school: ${them}`;
+    case "non_school_day_removed":
+      return `${who} made ${e.details.day ?? "a day"} a school day again (was ${them})`;
+    case "absence_excused":
+      return `${who} excused ${them}'s absence${e.details.count && e.details.count > 1 ? ` for ${e.details.count} days` : ""}${e.details.reason ? ` (${e.details.reason})` : ""}`;
+    case "absence_excuse_removed":
+      return `${who} removed an excused absence for ${them}`;
+    case "attendance_report":
+      return `${who} downloaded a report: ${them}${e.details.from ? ` (${e.details.from} to ${e.details.to})` : ""}`;
+    case "absence_auto_changed":
+      return `${who} ${e.details.on ? `switched on automatic absence alerts at ${hm(e.details.at)}` : "switched off automatic absence alerts"}`;
     default:
       return `${who}: ${e.action.replaceAll("_", " ")}`;
   }
@@ -176,7 +192,8 @@ export function kindOf(action: string): EntryKind {
   if (action.startsWith("owner_") || action.startsWith("proprietor_")) return "owner";
   if (action.startsWith("card")) return "card";
   if (/^(gate|early_dismissal|day_pass|school_times)/.test(action)) return "gate";
-  if (/^(absence_alerts|message_)/.test(action)) return "message";
+  if (/^(absence_alerts|absence_auto|message_)/.test(action)) return "message";
+  if (/^(non_school_day|absence_excuse|attendance_report)/.test(action)) return "gate";
   if (/^(website|news|gallery|logo|photo_uploaded)/.test(action)) return "website";
   if (/^(student|guardian|class|school_year|students_imported)/.test(action)) return "student";
   return "account";

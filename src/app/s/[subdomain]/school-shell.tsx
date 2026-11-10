@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import {
+  CalendarIcon,
   CardIcon,
+  ChartIcon,
   ChatIcon,
   ChevronIcon,
   ClassesIcon,
@@ -33,6 +35,8 @@ export type ShellPage =
   | "gate"
   | "times"
   | "messages"
+  | "reports"
+  | "calendar"
   | "wording"
   | "students"
   | "classes"
@@ -56,20 +60,23 @@ const GATE: Place = { key: "gate", href: "/gate", label: "Gate screen", Icon: Ga
 const TIMES: Place = { key: "times", href: "/settings/times", label: "School times", Icon: ClockIcon };
 const MESSAGES: Place = { key: "messages", href: "/messages", label: "Messages", Icon: ChatIcon };
 const WORDING: Place = { key: "wording", href: "/settings/messages", label: "Message wording", Icon: EditIcon };
+const REPORTS: Place = { key: "reports", href: "/reports", label: "Reports", Icon: ChartIcon };
+const CALENDAR: Place = { key: "calendar", href: "/settings/calendar", label: "School calendar", Icon: CalendarIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
   if (isPeopleManager(me.role)) {
     return {
-      // Message wording is one tap from Messages and School times, so the laptop menu fits on one screen.
-      all: [HOME, TODAY, GATE, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
+      // The laptop menu fits on one screen: the gate screen opens from Today and Home, message
+      // wording from Messages, and the calendar from School times.
+      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [TODAY, GATE, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES, WORDING],
+      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES, CALENDAR, WORDING],
     };
   }
-  if (me.role === "teacher") return { all: [HOME, MY_CLASS], bar: [HOME, MY_CLASS], barEnd: [], more: [] };
+  if (me.role === "teacher") return { all: [HOME, MY_CLASS, REPORTS], bar: [HOME, MY_CLASS, REPORTS], barEnd: [], more: [] };
   return { all: [HOME], bar: [], barEnd: [], more: [] };
 }
 

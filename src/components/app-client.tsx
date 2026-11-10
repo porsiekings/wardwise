@@ -47,7 +47,11 @@ export function Sheet({
 
   return (
     <>
-      <button type="button" className={triggerClass} onClick={() => ref.current?.showModal()}>
+      <button
+        type="button"
+        className={triggerClass}
+        onClick={() => ref.current?.showModal()}
+      >
         {icon}
         {label}
       </button>
@@ -59,7 +63,10 @@ export function Sheet({
         }}
         className="app-sheet"
       >
-        <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line sm:hidden" aria-hidden />
+        <div
+          className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line sm:hidden"
+          aria-hidden
+        />
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-[21px] font-bold leading-tight">
             {title}
@@ -70,12 +77,21 @@ export function Sheet({
             aria-label="Close"
             className="-mr-2 -mt-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface-sunk"
           >
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-6 w-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              aria-hidden
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </div>
-        {description && <p className="mt-1 text-body text-ink-muted">{description}</p>}
+        {description && (
+          <p className="mt-1 text-body text-ink-muted">{description}</p>
+        )}
         <div className="mt-4">{children}</div>
       </dialog>
     </>
@@ -93,8 +109,21 @@ export function Tabs({
   label: string;
 }) {
   const id = useId();
-  const [active, setActive] = useState(Math.max(0, tabs.findIndex((t) => t.key === initial)));
+  const [active, setActive] = useState(
+    Math.max(
+      0,
+      tabs.findIndex((t) => t.key === initial),
+    ),
+  );
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // The chosen tab is in view in a scrolling tab bar (centred, without moving the page).
+  useEffect(() => {
+    const button = buttons.current[active];
+    const strip = button?.parentElement?.parentElement;
+    if (!button || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+  }, [active]);
 
   function keys(e: React.KeyboardEvent) {
     const move = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -102,41 +131,59 @@ export function Tabs({
     const next = (active + move + tabs.length) % tabs.length;
     setActive(next);
     buttons.current[next]?.focus();
+    buttons.current[next]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
   }
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label={label}
-        onKeyDown={keys}
-        className="relative grid rounded-[16px] bg-surface-sunk p-1"
-        style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
-      >
-        <span
-          aria-hidden
-          className="absolute bottom-1 left-1 top-1 rounded-[12px] bg-surface shadow-[0_2px_8px_-2px_rgb(16_24_40/0.2)] transition-transform duration-300 ease-out"
-          style={{ width: `calc((100% - 8px) / ${tabs.length})`, transform: `translateX(${active * 100}%)` }}
-        />
-        {tabs.map((t, i) => (
-          <button
-            key={t.key}
-            ref={(el) => {
-              buttons.current[i] = el;
+      {/* On narrow phones, four tabs scroll sideways rather than squeezing their names. */}
+      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div
+          role="tablist"
+          aria-label={label}
+          onKeyDown={keys}
+          className="relative grid w-max min-w-full rounded-[16px] bg-surface-sunk p-1"
+          style={{
+            gridTemplateColumns: `repeat(${tabs.length}, minmax(6rem, 1fr))`,
+          }}
+        >
+          <span
+            aria-hidden
+            className="absolute bottom-1 left-1 top-1 rounded-[12px] bg-surface shadow-[0_2px_8px_-2px_rgb(16_24_40/0.2)] transition-transform duration-300 ease-out"
+            style={{
+              width: `calc((100% - 8px) / ${tabs.length})`,
+              transform: `translateX(${active * 100}%)`,
             }}
-            role="tab"
-            id={`${id}-${t.key}`}
-            aria-selected={i === active}
-            aria-controls={`${id}-${t.key}-panel`}
-            tabIndex={i === active ? 0 : -1}
-            onClick={() => setActive(i)}
-            className={`relative z-10 min-h-12 rounded-[12px] px-2 font-bold transition-colors ${
-              i === active ? "text-ink" : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+          />
+          {tabs.map((t, i) => (
+            <button
+              key={t.key}
+              ref={(el) => {
+                buttons.current[i] = el;
+              }}
+              role="tab"
+              id={`${id}-${t.key}`}
+              aria-selected={i === active}
+              aria-controls={`${id}-${t.key}-panel`}
+              tabIndex={i === active ? 0 : -1}
+              onClick={(e) => {
+                setActive(i);
+                e.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "nearest",
+                });
+              }}
+              className={`relative z-10 min-h-12 rounded-[12px] px-2 font-bold transition-colors ${
+                i === active ? "text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
       {tabs.map((t, i) => (
         <div
@@ -170,11 +217,22 @@ function ToastMessage({ message }: { message: string }) {
     <div
       role="status"
       className={`fixed left-1/2 top-[calc(16px+env(safe-area-inset-top))] z-[60] flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-3 rounded-[18px] bg-ink px-4 py-3 font-bold text-white shadow-lift transition-[transform,opacity] duration-300 ${
-        shown ? "translate-y-0 opacity-100 motion-safe:animate-toast-in" : "pointer-events-none -translate-y-[140%] opacity-0"
+        shown
+          ? "translate-y-0 opacity-100 motion-safe:animate-toast-in"
+          : "pointer-events-none -translate-y-[140%] opacity-0"
       }`}
     >
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#22c55e]" aria-hidden>
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="white" strokeWidth={3}>
+      <span
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#22c55e]"
+        aria-hidden
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="white"
+          strokeWidth={3}
+        >
           <path d="M5 12l5 5 9-10" />
         </svg>
       </span>
@@ -187,7 +245,8 @@ function ToastMessage({ message }: { message: string }) {
 export function CountUp({ value }: { value: number }) {
   const [shown, setShown] = useState(value);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || value === 0) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || value === 0)
+      return;
     let frame = 0;
     const start = performance.now();
     const step = (t: number) => {

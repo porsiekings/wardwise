@@ -120,6 +120,8 @@ for (const s of SCHOOLS) {
   const { error: timesError } = await db.rpc("platform_seed_school_times", {
     p_subdomain: s.subdomain, p_start: start, p_late: late, p_close: close, p_close_friday: closeFriday,
   });
+  // Stage 8: automatic absence alerts at 9:00 on school days (practice mode: no real phones).
+  await db.rpc("platform_seed_absence_auto", { p_subdomain: s.subdomain, p_on: true, p_at: "09:00" });
   console.log(timesError ? `  Times skipped: ${timesError.message}` : `  School times: start ${start}, late after ${late}, close ${close}${closeFriday ? ` (Friday ${closeFriday})` : ""}`);
 
   // One parent with more than one child, and one student, get a login.

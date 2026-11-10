@@ -7,7 +7,9 @@ import { cardClass } from "@/components/ui";
 import { classLabel, type Level } from "@/lib/students";
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { requireMember, schoolOrNotFound } from "../member";
-import { SchoolShell } from "../school-shell";
+import Link from "next/link";
+import { ChartIcon } from "@/components/icons";
+import { heroButtonClass, SchoolShell } from "../school-shell";
 import { Avatar } from "../students/parts";
 
 type Pupil = { id: string; full_name: string; admission_no: string; photo_path: string | null; class_id: string };
@@ -64,6 +66,14 @@ async function MyClass({ params }: { params: Promise<{ subdomain: string }> }) {
       me={me}
       current="my-class"
       title="My class"
+      actions={
+        classes.length ? (
+          <Link href={`/reports?class=${classes[0].id}`} className={heroButtonClass}>
+            <ChartIcon className="h-5 w-5" />
+            Class report
+          </Link>
+        ) : undefined
+      }
       subtitle={classes.length ? classes.map((c) => classLabel(c.level, c.arm)).join(", ") : undefined}
     >
       {classes.length === 0 ? (

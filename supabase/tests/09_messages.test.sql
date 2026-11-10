@@ -51,6 +51,11 @@ insert into public.student_guardian (school_id, student_id, guardian_id, relatio
 insert into public.school_member (school_id, user_id, full_name, phone, role, guardian_id, must_change_password) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000000d', 'Funke Bello', '+2348000000301', 'parent', '00000000-0000-0000-0000-0000000e0031', false);
 
+-- This test is about messages, not the calendar (Stage 8): every day counts as a school day here,
+-- so it passes on weekends and holidays too. Rolled back with everything else.
+create or replace function platform.is_school_day(p_school_id uuid, p_day date) returns boolean
+language sql stable set search_path = '' as $f$ select true $f$;
+
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   execute 'reset role';

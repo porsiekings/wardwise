@@ -190,6 +190,17 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Password reset by text:** a 6-digit code, kept only as a hash, that works for 10 minutes and can be tried 5 times; at most 3 codes an hour. Codes appear on screen only when `SHOW_PRACTICE_CODES=1` (local practice and tests, never a real deployment). Admins never see codes.
   - **Kept for later:** the scheduled job that sends retries every minute is switched on with hosting (Stage 10). Until then the sender runs after each scan, after absence alerts and password codes, and from "Send waiting messages".
 
+- **9 November 2026, Stage 8 (attendance and reports), built from the approved plan:**
+  - **Attendance is never typed in.** Each school day's mark (present, late, absent or excused, plus "left early") is worked out from the gate records, so reports always match the scans. Cancelled entries don't count; manual ones are shown.
+  - **A school day** is a weekday inside a term that isn't a holiday or other day without school (added on the School calendar). If a school has no terms yet, every weekday counts.
+  - **Excused absences** have a reason, shown in every report. Attaching a parent's note comes later.
+  - **Reports** by whole school, class or student and date range, with Excel and PDF downloads (every download logged). The whole school is shown class by class; the repeat list shows the top 10.
+  - **Teachers** see reports for their own class only.
+  - **Repeat late-comers and absentees:** 3 or more times in the last 4 school weeks (assumed; owner to confirm).
+  - **Automatic absence alerts:** a school can switch them on, at a time it chooses (9:00 by default). They go out once a day, on school days only, in practice mode. Samdeb's demo has them on at 9:00 (assumed; owner to confirm).
+  - **Demo term dates** stay until Samdeb's real terms and holidays are known.
+  - **Kept for later:** class-period attendance by teachers (FR-7.6), report cards using these totals (FR-11.4).
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk

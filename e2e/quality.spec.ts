@@ -75,6 +75,11 @@ const SCREENS: Screen[] = [
   // Stage 7: parent messages (practice mode).
   { name: "messages", host: NORTH, path: () => "/messages", as: "admin" },
   { name: "message-wording", host: NORTH, path: () => "/settings/messages", as: "admin" },
+  // Stage 8: attendance and reports.
+  { name: "reports", host: NORTH, path: () => "/reports?range=custom&from=2026-11-02&to=2026-11-06", as: "admin" },
+  { name: "reports-teacher", host: NORTH, path: () => "/reports", as: "teacher" },
+  { name: "school-calendar", host: NORTH, path: () => "/settings/calendar", as: "admin" },
+  { name: "student-attendance", host: NORTH, path: ({ studentId }) => `/students/${studentId}?tab=attendance&month=2026-11`, as: "admin" },
 ];
 
 const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]>> = {};
@@ -98,7 +103,7 @@ test.beforeAll(async ({ browser }) => {
         ids.teacherId = href!.split("/").pop()!;
         await page.goto(at(NORTH, "/students?q=Setup+Tolu+North"));
         const student = await page.getByRole("link", { name: /Setup Tolu North/ }).getAttribute("href");
-        ids.studentId = student!.split("/").pop()!;
+        ids.studentId = student!.split("?")[0].split("/").pop()!;
         await page.goto(at(NORTH, student!));
         const guardian = await page.locator('a[href*="/guardians/"]').first().getAttribute("href");
         ids.guardianId = guardian!.split("/").pop()!;

@@ -97,6 +97,13 @@ insert into public.message (school_id, guardian_id, student_id, kind, channel, t
 insert into public.password_reset_code (school_id, user_id, code_hash, expires_at)
   select m.school_id, m.user_id, 'fixture', now() from public.school_member m
   where m.role = 'gate_officer' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Stage 8: the holiday calendar and excused absences.
+insert into public.non_school_day (school_id, day, name) values
+  ('00000000-0000-0000-0000-0000000000aa', '2026-12-25', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', '2026-12-25', 'Fixture B');
+insert into public.excused_absence (school_id, student_id, day, reason) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000a003', '2026-11-02', 'Fixture A'),
+  ('00000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000b003', '2026-11-02', 'Fixture B');
 -- Each school's parent and student accounts point at their own records, and the teacher
 -- leads the class, so every role really can see something at their own school.
 update public.school_member m set guardian_id = case m.school_id

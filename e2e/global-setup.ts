@@ -357,7 +357,7 @@ export default async function globalSetup() {
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
         "/students", "/students/new", "/students/import", "/classes", "/my-class", "/cards",
-        "/gate", "/today", "/settings/times", "/messages", "/settings/messages",
+        "/gate", "/today", "/settings/times", "/messages", "/settings/messages", "/reports", "/settings/calendar",
       ].map(
         (p) => school + p,
       ),

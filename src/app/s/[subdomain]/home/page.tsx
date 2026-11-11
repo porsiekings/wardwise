@@ -377,6 +377,10 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
     ? await supabase.from("student").select("class_id").in("class_id", classes.map((c) => c.id)).eq("status", "active")
     : { data: [] };
   const count = (id: string) => ((pupils as { class_id: string }[] | null) ?? []).filter((p) => p.class_id === id).length;
+  // Their own class today, live (owner, 11 November 2026).
+  const { data: todayRows } = classes.length ? await supabase.rpc("my_class_today") : { data: [] };
+  const today = (todayRows as { student_id: string; full_name: string; class_label: string | null; state: FamilyState; first_in: string | null; last_out: string | null; late: boolean; school_day: boolean }[] | null) ?? [];
+  const notIn = today.filter((t) => t.state === "none");
 
   if (classes.length === 0) {
     return (
@@ -389,6 +393,41 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
   }
   return (
     <>
+      {today.length > 0 && (
+        <section aria-labelledby="class-now">
+          <div className="on-brand mb-2.5 flex min-h-11 items-center justify-between gap-3 px-1 text-on-brand">
+            <h2 id="class-now" className="text-[19px] font-bold leading-tight">
+              Your class right now
+            </h2>
+            <LiveRefresh />
+          </div>
+          {today[0].school_day ? (
+            <>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <MiniStat value={today.filter((t) => t.state === "in").length} label="in school" tone="brand" icon={<StudentsIcon />} />
+                <MiniStat value={today.filter((t) => t.late).length} label="late" tone="gold" icon={<ClockIcon />} />
+                <MiniStat value={notIn.length} label="not in yet" tone="red" icon={<StudentsIcon />} />
+                <MiniStat value={today.filter((t) => t.state === "out").length} label="gone home" tone="blue" icon={<GateIcon />} />
+              </div>
+              {notIn.length > 0 && (
+                <>
+                  <SectionTitle>Not in yet</SectionTitle>
+                  <RowList>
+                    {notIn.slice(0, 10).map((t) => (
+                      <Row key={t.student_id} title={t.full_name} detail={t.class_label ?? undefined} />
+                    ))}
+                  </RowList>
+                  {notIn.length > 10 && <p className="mt-2 px-1 text-caption text-ink-muted">And {notIn.length - 10} more: see My class.</p>}
+                </>
+              )}
+            </>
+          ) : (
+            <p className={`${cardClass} font-bold`}>No school today.</p>
+          )}
+        </section>
+      )}
+
+      <SectionTitle>{classes.length === 1 ? "Your class" : "Your classes"}</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2">
         {classes.map((c) => (
           <Link key={c.id} href="/my-class" className="block rounded-[24px] bg-surface p-5 shadow-panel transition-transform active:scale-[0.98]">
@@ -402,8 +441,7 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
           </Link>
         ))}
       </div>
-      <SectionTitle>Your class</SectionTitle>
-      <RowList>
+      <RowList className="mt-3">
         <Row href="/my-class" lead={<IconTile tone="brand"><StudentsIcon /></IconTile>} title="See the class list" detail="Names and photos" />
       </RowList>
     </>

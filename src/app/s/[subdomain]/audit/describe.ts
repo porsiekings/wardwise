@@ -178,6 +178,8 @@ export function describe(e: Entry): string {
     case "attendance_report":
       return `${who} downloaded a report: ${them}${e.details.from ? ` (${e.details.from} to ${e.details.to})` : ""}`;
     // Stage 9: exports.
+    case "school_name_changed":
+      return `${who} changed the school's name${e.details.from ? ` from ${e.details.from}` : ""} to ${them}`;
     case "students_exported":
       return `${who} downloaded the student list (${e.details.count === 1 ? "1 student" : `${e.details.count ?? 0} students`})`;
     case "absence_auto_changed":

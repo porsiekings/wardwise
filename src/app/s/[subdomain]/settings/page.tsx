@@ -9,7 +9,9 @@ import { photoUrl } from "@/lib/website";
 import type { Budget } from "../messages/parts";
 import { lagosToday } from "../reports/report-query";
 import { SchoolShell } from "../school-shell";
+import { Toast } from "@/components/app-client";
 import { requireRecordsManager } from "../students/records";
+import { SchoolNameForm } from "./name-form";
 
 // Every school setting in one place (PRD 6.15), each with what it's set to now and where to
 // change it. The settings themselves live on their own pages.
@@ -25,7 +27,7 @@ export default function SettingsPage(props: PageProps<"/s/[subdomain]/settings">
         </Loading>
       }
     >
-      <Settings params={props.params} />
+      <Settings params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
@@ -33,8 +35,14 @@ export default function SettingsPage(props: PageProps<"/s/[subdomain]/settings">
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5).replace(/^0/, "") : null);
 const TERM = ["", "First term", "Second term", "Third term"];
 
-async function Settings({ params }: { params: Promise<{ subdomain: string }> }) {
-  const { subdomain } = await params;
+async function Settings({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ subdomain: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ subdomain }, query] = await Promise.all([params, searchParams]);
   const { supabase, me, school } = await requireRecordsManager(subdomain);
   const today = lagosToday();
   const { data: year } = await supabase.from("academic_year").select("id, name").eq("is_current", true).maybeSingle();
@@ -69,6 +77,7 @@ async function Settings({ params }: { params: Promise<{ subdomain: string }> }) 
       title="Settings"
       subtitle={`How Wardwise works at ${school.short_name}. Tap a setting to change it.`}
     >
+      {query.saved === "name" && <Toast message="School name saved. It shows everywhere straight away." />}
       <SectionTitle onHero>The school day</SectionTitle>
       <RowList>
         <Row
@@ -143,8 +152,15 @@ async function Settings({ params }: { params: Promise<{ subdomain: string }> }) 
           Used on the website, on ID cards, and to start every parent message (&ldquo;{school.short_name}: …&rdquo;).
         </p>
         <p className="mt-1 text-caption text-ink-muted">
-          The name, short name and colour are set by Wardwise. Ask us to change them. You can change the logo yourself.
+          {me.role === "proprietor"
+            ? "You can change the name and the logo. The colour is set by Wardwise: ask us to change it."
+            : "The proprietor can change the name, and admins the logo. The colour is set by Wardwise."}
         </p>
+        {me.role === "proprietor" && (
+          <div className="mt-4 border-t border-line pt-4">
+            <SchoolNameForm name={school.name} shortName={school.short_name} />
+          </div>
+        )}
         <RowList className="mt-3 shadow-none ring-1 ring-line">
           <Row href="/website/details" lead={<IconTile tone="purple"><EditIcon /></IconTile>} title="Change the logo" detail="On the website editor" />
         </RowList>

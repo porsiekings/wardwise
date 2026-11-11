@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { Toast } from "@/components/app-client";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
-import Link from "next/link";
-import { heroButtonClass, SchoolShell } from "../../school-shell";
+import { SchoolShell } from "../../school-shell";
 import { requireRecordsManager } from "../../students/records";
 import { AbsenceAutoForm } from "../../reports/calendar-forms";
 import { SchoolTimesForm } from "../../today/gate-forms";
@@ -54,16 +53,7 @@ async function Times({
       me={me}
       current="times"
       title="School times"
-      actions={
-        <>
-          <Link href="/settings/calendar" className={heroButtonClass}>
-            Calendar
-          </Link>
-          <Link href="/settings/messages" className={heroButtonClass}>
-            Message wording
-          </Link>
-        </>
-      }
+      back={{ href: "/settings", label: "Back to settings" }}
       subtitle="The gate uses these to mark students late and to spot early leavers."
     >
       {query.saved === "times" && <Toast message="School times saved. The gate uses them straight away." />}

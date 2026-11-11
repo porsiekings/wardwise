@@ -201,6 +201,16 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Demo term dates** stay until Samdeb's real terms and holidays are known.
   - **Kept for later:** class-period attendance by teachers (FR-7.6), report cards using these totals (FR-11.4).
 
+- **11 November 2026, Stage 9 (Today dashboard and settings), built from the approved plan:**
+  - **The admin's home is the live Today dashboard** (FR-14.1): in school, gone home, late, not in yet, parent messages that failed today, absence alert status, the last scan and manual entries, and the 4-week attendance trend. It refreshes itself every 30 seconds while open and in view. On days without school it says so. *Assumed: home becomes the dashboard; Today at the gate keeps the full lists.*
+  - **A message counts as failed** for the office only when nothing reached the parent (a WhatsApp failure whose SMS got through is not a failure).
+  - **One Settings page** lists every school setting with its current value: times, terms and holidays, year and classes, message wording, limit and automatic alerts, and branding. School times, Calendar and Message wording moved under Settings in the menu.
+  - **Branding:** the school's name, short name and colour stay set by Wardwise in the owner console; schools change their own logo. *Assumed; owner to confirm.*
+  - **Exports** (FR-14.3): the student list (with main parent, phone and consent) and each of Today's lists, as Excel. Every download is logged.
+  - **Parents** see each child's status today ("In school since 7:42 am", "Went home at 3:34 pm", "Not in yet today", "No school today").
+  - **Owner console usage:** students, working cards, scans and messages this month, and staff accounts, as counts only. Each look is in the console log.
+  - **The dashboard is for the proprietor and admins.** *Assumed; owner to confirm whether teachers get a class version.*
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk

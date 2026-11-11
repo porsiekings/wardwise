@@ -3,23 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import {
-  CalendarIcon,
   CardIcon,
   ChartIcon,
   ChatIcon,
   ChevronIcon,
   ClassesIcon,
   ClockIcon,
-  EditIcon,
   GateIcon,
   HomeIcon,
   LogIcon,
   MoreIcon,
   PeopleIcon,
   PlusIcon,
+  SettingsIcon,
   StudentsIcon,
-  WebsiteIcon,
-} from "@/components/icons";
+  WebsiteIcon } from "@/components/icons";
 import { pressClass } from "@/components/ui";
 import { unbounded } from "@/lib/brand-fonts";
 import { isPeopleManager, roleLabel } from "@/lib/roles";
@@ -37,6 +35,7 @@ export type ShellPage =
   | "messages"
   | "reports"
   | "calendar"
+  | "settings"
   | "wording"
   | "students"
   | "classes"
@@ -57,23 +56,21 @@ const WEBSITE: Place = { key: "website", href: "/website", label: "Website", Ico
 const AUDIT: Place = { key: "audit", href: "/audit", label: "Audit log", Icon: LogIcon };
 const TODAY: Place = { key: "today", href: "/today", label: "Today at the gate", Icon: ClockIcon };
 const GATE: Place = { key: "gate", href: "/gate", label: "Gate screen", Icon: GateIcon };
-const TIMES: Place = { key: "times", href: "/settings/times", label: "School times", Icon: ClockIcon };
 const MESSAGES: Place = { key: "messages", href: "/messages", label: "Messages", Icon: ChatIcon };
-const WORDING: Place = { key: "wording", href: "/settings/messages", label: "Message wording", Icon: EditIcon };
 const REPORTS: Place = { key: "reports", href: "/reports", label: "Reports", Icon: ChartIcon };
-const CALENDAR: Place = { key: "calendar", href: "/settings/calendar", label: "School calendar", Icon: CalendarIcon };
+const SETTINGS: Place = { key: "settings", href: "/settings", label: "Settings", Icon: SettingsIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
   if (isPeopleManager(me.role)) {
     return {
-      // The laptop menu fits on one screen: the gate screen opens from Today and Home, message
-      // wording from Messages, and the calendar from School times.
-      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES],
+      // The laptop menu fits on one screen: the gate screen opens from Today and Home, and every
+      // school setting (times, calendar, message wording) from Settings.
+      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, TIMES, CALENDAR, WORDING],
+      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS],
     };
   }
   if (me.role === "teacher") return { all: [HOME, MY_CLASS, REPORTS], bar: [HOME, MY_CLASS, REPORTS], barEnd: [], more: [] };
@@ -110,7 +107,7 @@ export const heroButtonClass = `inline-flex min-h-12 items-center justify-center
 export function SchoolShell({
   school,
   me,
-  current,
+  current: currentPage,
   wide = false,
   title,
   subtitle,
@@ -134,6 +131,9 @@ export function SchoolShell({
   hero?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  // The school times, calendar and message wording pages live under Settings in the menu.
+  const current: ShellPage | undefined =
+    currentPage === "times" || currentPage === "calendar" || currentPage === "wording" ? "settings" : currentPage;
   const brand = { "--color-brand": school.brand_color, "--color-brand-tint": school.tint_color } as CSSProperties;
   const places = me ? placesFor(me) : { all: [], bar: [], barEnd: [], more: [] };
   const hasBar = places.bar.length > 1;

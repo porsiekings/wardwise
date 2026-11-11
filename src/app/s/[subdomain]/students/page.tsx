@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/app";
-import { PlusIcon, StudentsIcon, UploadIcon } from "@/components/icons";
+import { PlusIcon, PrintIcon, StudentsIcon, UploadIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
-import { cardClass } from "@/components/ui";
+import { cardClass, chipButtonClass } from "@/components/ui";
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { heroButtonClass, SchoolShell } from "../school-shell";
 import { currentClasses, requireRecordsManager } from "./records";
@@ -65,7 +65,20 @@ async function Students({
         </p>
       ) : (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(360px,440px)_1fr]">
-          <StudentList found={found} photos={photos} query={query} hasYear={!!year} />
+          <div className="min-w-0">
+            <StudentList found={found} photos={photos} query={query} hasYear={!!year} />
+            {found.length > 0 && (
+              <p className="mt-3 px-1">
+                <a
+                  href={`/students/export?${new URLSearchParams({ ...(query.classId ? { class: query.classId } : {}), status: query.status }).toString()}`}
+                  className={chipButtonClass}
+                >
+                  <PrintIcon className="h-5 w-5" />
+                  Download this list (Excel)
+                </a>
+              </p>
+            )}
+          </div>
           {/* Wide screens: the record opens here, beside the list. */}
           {found.length > 0 && (
             <div className={`${cardClass} sticky top-6 hidden xl:block`}>

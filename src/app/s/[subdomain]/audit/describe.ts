@@ -177,6 +177,9 @@ export function describe(e: Entry): string {
       return `${who} removed an excused absence for ${them}`;
     case "attendance_report":
       return `${who} downloaded a report: ${them}${e.details.from ? ` (${e.details.from} to ${e.details.to})` : ""}`;
+    // Stage 9: exports.
+    case "students_exported":
+      return `${who} downloaded the student list (${e.details.count === 1 ? "1 student" : `${e.details.count ?? 0} students`})`;
     case "absence_auto_changed":
       return `${who} ${e.details.on ? `switched on automatic absence alerts at ${hm(e.details.at)}` : "switched off automatic absence alerts"}`;
     default:
@@ -194,6 +197,7 @@ export function kindOf(action: string): EntryKind {
   if (/^(gate|early_dismissal|day_pass|school_times)/.test(action)) return "gate";
   if (/^(absence_alerts|absence_auto|message_)/.test(action)) return "message";
   if (/^(non_school_day|absence_excuse|attendance_report)/.test(action)) return "gate";
+  if (action === "students_exported") return "student";
   if (/^(website|news|gallery|logo|photo_uploaded)/.test(action)) return "website";
   if (/^(student|guardian|class|school_year|students_imported)/.test(action)) return "student";
   return "account";

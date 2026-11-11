@@ -7,6 +7,7 @@ import {
   greeting,
   IconTile,
   MiniStat,
+  Pill,
   QuickAction,
   QuickActions,
   Row,
@@ -16,8 +17,9 @@ import {
   toneClass,
   type Tone,
 } from "@/components/app";
-import { CountUp, Toast } from "@/components/app-client";
+import { CountUp, LiveRefresh, Toast } from "@/components/app-client";
 import {
+  ChatIcon,
   ClassesIcon,
   ClockIcon,
   GateIcon,
@@ -34,6 +36,9 @@ import { cardClass, textButtonClass } from "@/components/ui";
 import Link from "next/link";
 import { isPeopleManager } from "@/lib/roles";
 import { classLabel, initials, type Level } from "@/lib/students";
+import { rateText } from "@/lib/attendance";
+import { absenceText, familyStatusText, lastScanText, type FamilyState } from "@/lib/today";
+import { lagosToday } from "../reports/report-query";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
 import { requireMember, schoolOrNotFound, type Me } from "../member";
@@ -107,8 +112,110 @@ async function Home({
 
 // ---------- Proprietor and school admins ----------
 
+type Overview = {
+  school_day: boolean;
+  in_school: number;
+  left_school: number;
+  late: number;
+  not_arrived: number;
+  manual: number;
+  failed_messages: number;
+  waiting_messages: number;
+  last_scan_at: string | null;
+  last_scan_gate: string | null;
+  absence_auto: boolean;
+  absence_at: string | null;
+  absence_sent_count: number | null;
+  absence_sent_at: string | null;
+};
+
+/** The morning at a glance (FR-14.1): live, refreshing itself while the page is open. */
+function RightNow({ now, weeks, today }: { now: Overview; weeks: { week_start: string; attended: number }[]; today: string }) {
+  return (
+    <section aria-labelledby="right-now">
+      {/* The first heading sits on the school-colour header, so it's white. */}
+      <div className="on-brand mb-2.5 flex min-h-11 items-center justify-between gap-3 px-1 text-on-brand">
+        <h2 id="right-now" className="text-[19px] font-bold leading-tight">
+          Right now
+        </h2>
+        <LiveRefresh />
+      </div>
+      {now.school_day ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <MiniStat value={now.in_school} label="in school" tone="brand" icon={<StudentsIcon />} href="/today?tab=in" />
+          <MiniStat value={now.left_school} label="gone home" tone="blue" icon={<GateIcon />} href="/today?tab=out" />
+          <MiniStat value={now.late} label="late" tone="gold" icon={<ClockIcon />} href="/today?tab=in" />
+          <MiniStat value={now.not_arrived} label="not in yet" tone="red" icon={<StudentsIcon />} href="/today?tab=absent" />
+        </div>
+      ) : (
+        <p className={`${cardClass} font-bold`}>
+          No school today.{now.in_school + now.left_school > 0 ? ` ${now.in_school + now.left_school} scanned at the gate anyway.` : ""}
+        </p>
+      )}
+      <RowList className="mt-3">
+        <Row
+          href={now.failed_messages ? "/messages?status=failed" : "/messages"}
+          lead={
+            <IconTile tone={now.failed_messages ? "red" : "brand"}>
+              <ChatIcon />
+            </IconTile>
+          }
+          title={
+            now.failed_messages
+              ? `${now.failed_messages} parent ${now.failed_messages === 1 ? "message" : "messages"} failed today`
+              : "Parent messages: none failed today"
+          }
+          detail={now.waiting_messages ? `${now.waiting_messages} waiting to go` : "Practice mode: nothing reaches a real phone"}
+          trail={now.failed_messages ? <Count n={now.failed_messages} tone="red" /> : undefined}
+        />
+        <Row
+          href="/today"
+          lead={
+            <IconTile tone="gold">
+              <ShieldIcon />
+            </IconTile>
+          }
+          title="Absence alerts"
+          detail={absenceText(now)}
+        />
+        <Row
+          href="/today?tab=entries"
+          lead={
+            <IconTile tone="blue">
+              <GateIcon />
+            </IconTile>
+          }
+          title={lastScanText(now.last_scan_at, now.last_scan_gate, new Date(), today)}
+          detail={now.manual ? `${now.manual} manual ${now.manual === 1 ? "entry" : "entries"} today` : "No manual entries today"}
+        />
+      </RowList>
+      {weeks.length > 1 && (
+        <Link
+          href="/reports?range=term"
+          className={`${cardClass} mt-3 flex items-end justify-between gap-4 hover:bg-surface-sunk`}
+        >
+          <span>
+            <span className="block font-bold">Attendance, last {weeks.length} weeks</span>
+            <span className="block text-caption text-ink-muted">This week {rateText(weeks.at(-1)!.attended)}</span>
+            <span className="sr-only">Each week: {weeks.map((w) => rateText(w.attended)).join(", ")}.</span>
+          </span>
+          <span aria-hidden className="flex h-12 items-end gap-1.5">
+            {weeks.map((w) => (
+              <span key={w.week_start} className="w-4 rounded-t-[4px] bg-brand" style={{ height: `${Math.max(6, Number(w.attended))}%` }} />
+            ))}
+          </span>
+        </Link>
+      )}
+    </section>
+  );
+}
+
+
 async function ManagerHome({ supabase }: { supabase: Client }) {
-  const [{ data }, { data: log }, { data: gateData }, { data: statusData }, { data: budgetData }] = await Promise.all([
+  const today = lagosToday();
+  const fourWeeksAgo = new Date(`${today}T12:00:00Z`);
+  fourWeeksAgo.setUTCDate(fourWeeksAgo.getUTCDate() - 27);
+  const [{ data }, { data: log }, { data: statusData }, { data: budgetData }, { data: overviewData }, { data: weekData }] = await Promise.all([
     supabase.rpc("dashboard_summary"),
     // Sign-ins are left out here (they're in the full audit log): the home page shows work done.
     supabase
@@ -118,12 +225,14 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
       .order("at", { ascending: false })
       .order("id", { ascending: false })
       .limit(5),
-    supabase.rpc("gate_today_summary"),
     supabase.rpc("gate_status"),
     supabase.rpc("message_budget_status"),
+    supabase.rpc("today_overview"),
+    supabase.rpc("attendance_weekly", { p_from: fourWeeksAgo.toISOString().slice(0, 10), p_to: today, p_class_id: null }),
   ]);
+  const now = (overviewData as Overview[] | null)?.[0];
+  const weeks = (weekData as { week_start: string; attended: number; late: number }[] | null) ?? [];
   const budget = (budgetData as { used: number; budget: number | null; level: string }[] | null)?.[0];
-  const gate = (gateData as { in_school: number; left_school: number; late: number; not_arrived: number }[] | null)?.[0];
   const gateReady = !!(statusData as { ready: boolean }[] | null)?.[0]?.ready;
   const s = (data as Summary[] | null)?.[0] ?? {
     students: 0,
@@ -157,6 +266,9 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
 
   return (
     <>
+      {gateReady && now && s.students > 0 && <RightNow now={now} weeks={weeks} today={today} />}
+
+      <SectionTitle>Your school</SectionTitle>
       <div className="grid gap-3 md:grid-cols-[1.15fr_1fr]">
         <BigStat
           label="Students at school"
@@ -171,17 +283,6 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
           <MiniStat value={s.without_consent} label="need consent" tone="red" icon={<ShieldIcon />} href="/students" />
         </div>
       </div>
-
-      {gateReady && gate && s.students > 0 && (
-        <>
-          <SectionTitle action={<Link href="/today" className={textButtonClass}>See today</Link>}>Today at the gate</SectionTitle>
-          <div className="grid grid-cols-3 gap-3">
-            <MiniStat value={gate.in_school} label="in school" tone="brand" icon={<StudentsIcon />} href="/today?tab=in" />
-            <MiniStat value={gate.late} label="late" tone="gold" icon={<ClockIcon />} href="/today?tab=in" />
-            <MiniStat value={gate.not_arrived} label="not in yet" tone="red" icon={<GateIcon />} href="/today?tab=absent" />
-          </div>
-        </>
-      )}
 
       <SectionTitle>Quick actions</SectionTitle>
       <QuickActions>
@@ -315,8 +416,18 @@ const TONES: Tone[] = ["brand", "gold", "blue", "red"];
 
 async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
   // A parent sees their own children; a student sees themselves (names and classes only for now).
-  const { data } = await supabase.rpc("my_family");
-  const family = (data as { student_id: string; full_name: string; class_label: string | null }[] | null) ?? [];
+  // Each child today, from the gate records the family may already see (PRD flow 7.4).
+  const { data } = await supabase.rpc("my_family_today");
+  const family =
+    (data as {
+      student_id: string;
+      full_name: string;
+      class_label: string | null;
+      state: FamilyState;
+      first_in: string | null;
+      last_out: string | null;
+      late: boolean;
+    }[] | null) ?? [];
   const parent = me.role === "parent";
 
   if (family.length === 0) {
@@ -340,6 +451,11 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
             <span className="min-w-0">
               <span className="block text-heading font-bold [overflow-wrap:anywhere]">{c.full_name}</span>
               <span className="block text-body text-ink-muted">{c.class_label ?? "Class not set yet"}</span>
+              <span className="mt-2 block">
+                <Pill tone={c.state === "in" ? (c.late ? "gold" : "brand") : c.state === "out" ? "blue" : "grey"}>
+                  {familyStatusText(c.state, c.first_in, c.last_out, c.late)}
+                </Pill>
+              </span>
             </span>
           </li>
         ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 // The moving parts of the signed-in app (Option E): sheets that slide up, tabs, and a
@@ -258,4 +258,29 @@ export function CountUp({ value }: { value: number }) {
     return () => cancelAnimationFrame(frame);
   }, [value]);
   return <>{shown}</>;
+}
+
+/**
+ * Keeps a dashboard fresh: re-reads the page every `seconds` while it's open and in view, and
+ * straight away when the person comes back to the tab. Hidden tabs don't use any data.
+ */
+export function LiveRefresh({ seconds = 30 }: { seconds?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    const timer = setInterval(tick, seconds * 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [router, seconds]);
+  return (
+    <span className="inline-flex min-h-11 items-center gap-2 text-caption font-bold">
+      <span aria-hidden className="h-2 w-2 rounded-full bg-[#4ade80] motion-safe:animate-pulse" />
+      Live
+    </span>
+  );
 }

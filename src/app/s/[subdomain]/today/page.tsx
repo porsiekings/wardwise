@@ -250,6 +250,13 @@ async function Today({
         {manual === 0 ? "No manual entries today." : `${manual} manual ${manual === 1 ? "entry" : "entries"} today (shown in All entries).`}
       </p>
 
+      <p className="mt-3 flex flex-wrap items-center gap-2 px-1">
+        <span className="text-caption font-bold">Download as Excel:</span>
+        <a href="/today/export?list=absent" className={chipButtonClass}>Not in yet</a>
+        <a href="/today/export?list=in" className={chipButtonClass}>In school</a>
+        <a href="/today/export?list=out" className={chipButtonClass}>Gone home</a>
+      </p>
+
       <div className="mt-5">
         <Tabs
           label="Today at the gate"

@@ -9,6 +9,7 @@ import { setSchoolStatus, updateSchool } from "../../actions";
 import { handleRefusal, ownerClient, type ConsoleSchool } from "../../owner";
 import { SchoolForm } from "../../school-form";
 import { ProprietorSection } from "./proprietor";
+import { UsageSection } from "./usage";
 
 const savedMessages: Record<string, string> = {
   added: "School added.",
@@ -89,6 +90,10 @@ async function EditSchool({
           address: school.address ?? "",
         }}
       />
+
+      <Suspense fallback={<Bone className="mt-8 h-40 w-full rounded-[12px]" />}>
+        <UsageSection schoolId={school.id} />
+      </Suspense>
 
       <Suspense fallback={<Bone className="mt-8 h-64 w-full rounded-[12px]" />}>
         <ProprietorSection schoolId={school.id} schoolName={school.name} />

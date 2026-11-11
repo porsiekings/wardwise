@@ -22,10 +22,13 @@ export function IconTile({ tone, children, size = "md" }: { tone: Tone; children
   return <span className={`grid shrink-0 place-items-center ${box} ${TONE[tone]}`}>{children}</span>;
 }
 
-/** A section heading above a group of panels or rows, with an optional link on the right. */
-export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+/**
+ * A section heading above a group of panels or rows, with an optional link on the right.
+ * `onHero`: the page's first heading, which sits on the school-colour header, in white.
+ */
+export function SectionTitle({ children, action, onHero = false }: { children: React.ReactNode; action?: React.ReactNode; onHero?: boolean }) {
   return (
-    <div className="mb-2.5 mt-7 flex min-h-11 items-center justify-between gap-3 px-1">
+    <div className={`mb-2.5 mt-7 flex min-h-11 items-center justify-between gap-3 px-1 ${onHero ? "on-brand text-on-brand" : ""}`}>
       <h2 className="text-[19px] font-bold leading-tight">{children}</h2>
       {action}
     </div>

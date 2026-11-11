@@ -248,7 +248,9 @@ export default async function globalSetup() {
   const run = Date.now().toString(36).toUpperCase();
   // Stage 7 adds Message (a parent with consent), Fallback (a parent whose practice WhatsApp
   // always fails: a number ending in 99) and Absent (never scanned, for absence alerts).
-  const GATE_KEYS = ["inout", "blocked", "manual", "camera", "mistake", "lanes", "early", "message", "fallback", "absent"] as const;
+  // Stage 9 adds Twofail (a parent whose practice WhatsApp and SMS both fail: ending 98) and
+  // Familyday (scanned in, for the parent's home).
+  const GATE_KEYS = ["inout", "blocked", "manual", "camera", "mistake", "lanes", "early", "message", "fallback", "absent", "twofail", "familyday"] as const;
   const gateNames = GATE_KEYS.map((k) => `Gate ${k[0].toUpperCase()}${k.slice(1)} ${run}`);
   const { error: gateSeeded } = await admin.rpc("platform_seed_students", {
     p_subdomain: TEST_SCHOOLS.north.subdomain,
@@ -259,7 +261,9 @@ export default async function globalSetup() {
       class: "JSS 2A",
       ...(GATE_KEYS[i] === "fallback"
         ? { p1_name: "Setup Father Fallback", p1_relationship: "father", p1_phone: "0800 000 0099", consent: "yes" }
-        : { p1_name: "Setup Mother North", p1_relationship: "mother", p1_phone: "0800 000 3001", consent: "yes" }),
+        : GATE_KEYS[i] === "twofail"
+          ? { p1_name: "Setup Father Twofail", p1_relationship: "father", p1_phone: "0800 000 0098", consent: "yes" }
+          : { p1_name: "Setup Mother North", p1_relationship: "mother", p1_phone: "0800 000 3001", consent: "yes" }),
     })),
   });
   if (gateSeeded) throw new Error(`Gate students: ${gateSeeded.message}`);
@@ -357,7 +361,7 @@ export default async function globalSetup() {
         "/website", "/website/details", "/website/section/houses", "/website/pages/about",
         "/website/news", "/website/news/new", "/website/gallery",
         "/students", "/students/new", "/students/import", "/classes", "/my-class", "/cards",
-        "/gate", "/today", "/settings/times", "/messages", "/settings/messages", "/reports", "/settings/calendar",
+        "/gate", "/today", "/settings/times", "/messages", "/settings/messages", "/reports", "/settings/calendar", "/settings",
       ].map(
         (p) => school + p,
       ),

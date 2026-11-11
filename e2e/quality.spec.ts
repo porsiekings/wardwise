@@ -79,6 +79,8 @@ const SCREENS: Screen[] = [
   { name: "reports", host: NORTH, path: () => "/reports?range=custom&from=2026-11-02&to=2026-11-06", as: "admin" },
   { name: "reports-teacher", host: NORTH, path: () => "/reports", as: "teacher" },
   { name: "school-calendar", host: NORTH, path: () => "/settings/calendar", as: "admin" },
+  // Stage 9: settings in one place.
+  { name: "settings", host: NORTH, path: () => "/settings", as: "admin" },
   { name: "student-attendance", host: NORTH, path: ({ studentId }) => `/students/${studentId}?tab=attendance&month=2026-11`, as: "admin" },
 ];
 

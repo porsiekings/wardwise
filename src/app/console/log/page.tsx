@@ -14,6 +14,7 @@ type LogRow = {
 const actionNames: Record<string, string> = {
   console_sign_in: "Signed in to the console",
   school_added: "Added a school",
+  viewed_usage: "Looked at a school's usage",
   school_updated: "Changed a school's details",
   school_disabled: "Disabled a school",
   school_enabled: "Enabled a school",

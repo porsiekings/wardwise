@@ -61,7 +61,7 @@ async function Calendar({
       current="calendar"
       title="School calendar"
       subtitle="School days are weekdays in a term. Add holidays and other days without school."
-      back={{ href: "/settings/times", label: "Back to school times" }}
+      back={{ href: "/settings", label: "Back to settings" }}
     >
       {typeof query.saved === "string" && SAVED[query.saved] && <Toast message={SAVED[query.saved]} />}
 

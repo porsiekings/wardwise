@@ -16,6 +16,8 @@
     "db:stop": "supabase stop",
     "owner:create": "node --env-file=.env.local scripts/create-owner.mjs",
     "test:speed": "node scripts/lighthouse.mjs",
+    "test:load": "node --env-file=.env.local scripts/load-test.mjs",
+    "test:restore": "node scripts/restore-drill.mjs",
     "screenshots": "playwright test --project=quality",
     "demo:accounts": "node --env-file=.env.local scripts/demo-accounts.mjs",
     "demo:website": "node --env-file-if-exists=.env.local scripts/demo-website.mjs",

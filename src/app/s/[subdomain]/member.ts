@@ -14,6 +14,8 @@ export type Me = {
   must_change_password: boolean;
   school_name: string;
   school_short_name: string;
+  /** Two-step verification (Stage 10): "not_needed", "setup", "verify" or "done". */
+  two_step: "not_needed" | "setup" | "verify" | "done";
 };
 
 export async function schoolOrNotFound(subdomain: string) {
@@ -35,9 +37,14 @@ export async function currentMember(subdomain: string) {
  * Pages for signed-in people: anyone else goes to sign in. The database checks the
  * person's school from their membership, never from anything the browser sends.
  */
-export async function requireMember(subdomain: string, opts: { passwordPage?: boolean } = {}) {
+export async function requireMember(subdomain: string, opts: { passwordPage?: boolean; twoStepPage?: boolean } = {}) {
   const { supabase, me } = await currentMember(subdomain);
   if (!me) redirect("/sign-in");
-  if (me.must_change_password && !opts.passwordPage) redirect("/change-password");
+  // Proprietors and school admins pass two-step first; until then the database gives them
+  // nothing of the school's anyway.
+  if ((me.two_step === "setup" || me.two_step === "verify") && !opts.twoStepPage) {
+    redirect(opts.passwordPage ? "/two-step?next=password" : "/two-step");
+  }
+  if (me.must_change_password && !opts.passwordPage && !opts.twoStepPage) redirect("/change-password");
   return { supabase, me };
 }

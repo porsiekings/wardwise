@@ -65,7 +65,7 @@ update public.card_token set status = 'blocked', blocked_at = now(), blocked_rea
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   execute 'reset role';
-  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   execute 'set local role authenticated';
 end $$;
 grant execute on function pg_temp.act_as(uuid) to authenticated;

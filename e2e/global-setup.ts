@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { ensureOwner } from "../scripts/owner.mjs";
 import { qrPixels } from "../src/lib/qr";
+import { totp } from "./totp";
 
 /** A one-frame video of a card's QR code, for Chrome's fake camera (--use-file-for-fake-video-capture). */
 export const GATE_CAMERA_FILE = join(tmpdir(), "wardwise-gate-camera.y4m");
@@ -32,7 +33,8 @@ export const TEST_SCHOOLS = {
   south: { subdomain: "e2e-south", name: "E2E South College", short: "South", brand: "#0A3D8F", tint: "#EAF1FC" },
 } as const;
 
-export type TestPerson = { name: string; login: string; password: string; school: keyof typeof TEST_SCHOOLS };
+/** totp: the authenticator secret of proprietors and school admins (two-step, Stage 10). */
+export type TestPerson = { name: string; login: string; password: string; school: keyof typeof TEST_SCHOOLS; totp?: string };
 
 const PEOPLE: Omit<TestPerson, "password">[] = [
   { school: "north", name: "Nora Proprietor", login: "proprietor@e2e-north.wardwise.test" },
@@ -45,6 +47,27 @@ const PEOPLE: Omit<TestPerson, "password">[] = [
   { school: "south", name: "Uche Gate", login: "+2348000000102" },
 ];
 const ROLE_BY_POSITION = ["proprietor", "school_admin", "teacher", "gate_officer"] as const;
+
+/** Removes a test person's authenticators and sets up a new one; returns its secret. */
+export async function freshAuthenticator(
+  url: string,
+  publishable: string,
+  admin: { auth: { admin: { mfa: import("@supabase/supabase-js").GoTrueAdminMFAApi } } },
+  userId: string,
+  email: string,
+  password: string,
+) {
+  const { data: old } = await admin.auth.admin.mfa.listFactors({ userId });
+  for (const f of old?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+  const person = createClient(url, publishable, { auth: { persistSession: false } });
+  const signedIn = await person.auth.signInWithPassword({ email, password });
+  if (signedIn.error) throw signedIn.error;
+  const { data, error } = await person.auth.mfa.enroll({ factorType: "totp", friendlyName: "Test phone" });
+  if (error) throw error;
+  const verified = await person.auth.mfa.challengeAndVerify({ factorId: data.id, code: totp(data.totp.secret) });
+  if (verified.error) throw verified.error;
+  return data.totp.secret;
+}
 
 const newPassword = () => `${randomBytes(12).toString("base64url")}7k`;
 
@@ -128,9 +151,41 @@ export default async function globalSetup() {
       p_role: ROLE_BY_POSITION[i % 4],
     });
     if (error) throw new Error(`Test person ${p.name}: ${error.message}`);
-    people.push({ ...p, password });
+    // Stage 10: proprietors and school admins sign in with an authenticator code too. Each run
+    // gives them a fresh authenticator, set up the real way (enrol, then a first code).
+    let secret: string | undefined;
+    if (ROLE_BY_POSITION[i % 4] === "proprietor" || ROLE_BY_POSITION[i % 4] === "school_admin") {
+      secret = await freshAuthenticator(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, admin, user.id, email, password);
+    }
+    people.push({ ...p, password, ...(secret ? { totp: secret } : {}) });
   }
   process.env.E2E_PEOPLE = JSON.stringify(people);
+
+  // Stage 10: a school admin just for the lost-phone tests (backup codes and resets), so no
+  // other test's authenticator changes.
+  {
+    const email = "backup-admin@e2e-north.wardwise.test";
+    const password = newPassword();
+    let user = list.users.find((u) => u.email === email);
+    if (user) {
+      await admin.auth.admin.updateUserById(user.id, { password, ban_duration: "none" });
+    } else {
+      const created = await admin.auth.admin.createUser({ email, email_confirm: true, password });
+      if (created.error) throw created.error;
+      user = created.data.user!;
+    }
+    const { error } = await admin.rpc("platform_seed_member", {
+      p_subdomain: TEST_SCHOOLS.north.subdomain,
+      p_user_id: user.id,
+      p_full_name: "Bimpe Backup",
+      p_email: email,
+      p_phone: null,
+      p_role: "school_admin",
+    });
+    if (error) throw new Error(`Backup tester: ${error.message}`);
+    const secret = await freshAuthenticator(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, admin, user.id, email, password);
+    process.env.E2E_TWO_STEP = JSON.stringify({ name: "Bimpe Backup", login: email, password, school: "north", totp: secret, id: user.id });
+  }
 
   // Website content for the north test school (text only, no photos), fresh every run.
   const { data: north } = await admin.rpc("school_public", { p_subdomain: TEST_SCHOOLS.north.subdomain });
@@ -284,6 +339,25 @@ export default async function globalSetup() {
     })),
   });
   if (gateSeeded) throw new Error(`Gate students: ${gateSeeded.message}`);
+  // Stage 10: 100 students for the morning-rush queue test (PRD section 18), in SS 3B so no
+  // other test's class or parent search sees them. One parent with consent, so each scan
+  // queues a practice message, as a real morning would.
+  const QUEUE_SIZE = 100;
+  const queueNames = Array.from({ length: QUEUE_SIZE }, (_, i) => `Queue ${String(i + 1).padStart(3, "0")} ${run}`);
+  const { error: queueSeeded } = await admin.rpc("platform_seed_students", {
+    p_subdomain: TEST_SCHOOLS.north.subdomain,
+    p_teacher_email: "teacher@e2e-north.wardwise.test",
+    p_rows: queueNames.map((full_name, i) => ({
+      admission_no: `QU/${run}-${i + 1}`,
+      full_name,
+      class: "SS 3B",
+      p1_name: "Setup Parent Queue",
+      p1_relationship: "mother",
+      p1_phone: "0800 000 4001",
+      consent: "yes",
+    })),
+  });
+  if (queueSeeded) throw new Error(`Queue students: ${queueSeeded.message}`);
   // A student at South with a real card: North's gate must treat it as unknown.
   const { error: southSeeded } = await admin.rpc("platform_seed_students", {
     p_subdomain: TEST_SCHOOLS.south.subdomain,
@@ -326,6 +400,21 @@ export default async function globalSetup() {
     students: Object.fromEntries(GATE_KEYS.map((k, i) => [k, byName[gateNames[i]]])),
     otherSchoolToken: southCard!.token,
   });
+  const { data: queueStudents } = await admin
+    .from("student")
+    .select("id, full_name")
+    .eq("school_id", northId)
+    .like("admission_no", `QU/${run}-%`);
+  const { data: queueCards } = await admin
+    .from("card_token")
+    .select("token, student_id")
+    .eq("status", "active")
+    .in("student_id", (queueStudents ?? []).map((q) => q.id));
+  const queue = queueNames.map((name) => {
+    const s = (queueStudents ?? []).find((q) => q.full_name === name)!;
+    return { id: s.id, name, token: (queueCards ?? []).find((c) => c.student_id === s.id)!.token };
+  });
+  process.env.E2E_QUEUE = JSON.stringify(queue);
 
   // Stage 7: North uses Wardwise's own message wording at the start of every run.
   must(await admin.from("message_template").delete().eq("school_id", northId), "message wording");

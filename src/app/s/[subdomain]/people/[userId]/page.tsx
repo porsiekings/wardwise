@@ -14,6 +14,7 @@ const savedMessages: Record<string, string> = {
   role: "Their role is changed.",
   disabled: "Their account is switched off. They can no longer sign in or see anything.",
   active: "Their account is switched back on.",
+  two_step: "Their two-step sign-in is reset. They'll set it up again next time they sign in.",
 };
 
 export default function PersonPage(props: PageProps<"/s/[subdomain]/people/[userId]">) {
@@ -54,6 +55,11 @@ async function PersonDetails({
   const roles = manageableRoles(me.role);
   const canManage = roles.includes(person.role) && person.user_id !== me.user_id;
   const saved = typeof query.saved === "string" ? savedMessages[query.saved] : undefined;
+  // Stage 10: proprietors and school admins sign in in two steps.
+  const usesTwoStep = person.role === "proprietor" || person.role === "school_admin";
+  const { data: twoStepOn } = usesTwoStep
+    ? await supabase.rpc("people_two_step_status", { p_user_id: person.user_id })
+    : { data: false };
 
   return (
     <SchoolShell school={school} me={me} current="people" title={`${person.full_name}`} back={{ href: "/people", label: "Back to people" }}>
@@ -75,11 +81,21 @@ async function PersonDetails({
             {person.status === "disabled" ? "Switched off" : person.must_change_password ? "Not signed in yet" : "Active"}
           </dd>
         </div>
+        {usesTwoStep && (
+          <div>
+            <dt className="text-caption text-ink-muted">Two-step sign-in</dt>
+            <dd className="text-body font-bold">{twoStepOn ? "On" : "Not set up yet"}</dd>
+          </div>
+        )}
       </dl>
 
       {canManage ? (
         // A parent's or student's role never changes; their record is on the Students pages.
-        <PersonControls person={person} roles={isFamilyRole(person.role) ? [] : staffRolesFor(me.role)} />
+        <PersonControls
+          person={person}
+          roles={isFamilyRole(person.role) ? [] : staffRolesFor(me.role)}
+          twoStepOn={twoStepOn === true}
+        />
       ) : (
         <p className="mt-6 text-body text-ink-muted">
           {person.user_id === me.user_id

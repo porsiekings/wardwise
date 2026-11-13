@@ -21,7 +21,7 @@ begin
   else
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims',
-      json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+      json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   end if;
 end $$;
 grant execute on function pg_temp.act_as(uuid) to anon, authenticated;

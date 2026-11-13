@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { totp } from "./totp";
 
 // Every web address points at the test server on port 3100.
 export const PORT = 3100;
@@ -14,7 +15,8 @@ export async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Schools" })).toBeVisible();
 }
 
-export type TestPerson = { name: string; login: string; password: string; school: "north" | "south" };
+/** totp: the authenticator secret of proprietors and school admins (two-step, Stage 10). */
+export type TestPerson = { name: string; login: string; password: string; school: "north" | "south"; totp?: string };
 
 /** North's test parent (a mother of two), who signs in with her phone number. */
 export const testParent = (): TestPerson => JSON.parse(process.env.E2E_PARENT!) as TestPerson;
@@ -41,7 +43,14 @@ export async function signInAtSchool(page: Page, who: TestPerson, login = who.lo
   await page.getByRole("button", { name: "Sign in" }).click();
   // A gate officer passes through /home on the way to /gate: wait for where they settle.
   const first = who.name.split(" ")[0];
-  await expect(page.locator(`html[data-gate-ready], h1:has-text("${first}")`).first()).toBeAttached();
+  await expect(
+    page.locator(`html[data-gate-ready], h1:has-text("${first}"), h1:has-text("Enter your code")`).first(),
+  ).toBeAttached();
+  // Proprietors and school admins: the code from their authenticator app (Stage 10).
+  if (page.url().includes("/two-step") && who.totp) {
+    await enterTwoStepCode(page, who.totp);
+    await expect(page.locator(`h1:has-text("${first}")`).first()).toBeAttached();
+  }
   if (page.url().includes("/gate")) {
     await expect(page.getByText(who.name)).toBeVisible();
     // The handheld scanner listener is ready.
@@ -49,6 +58,12 @@ export async function signInAtSchool(page: Page, who: TestPerson, login = who.lo
   } else {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(who.name.split(" ")[0]);
   }
+}
+
+/** Types the authenticator code on the two-step page. */
+export async function enterTwoStepCode(page: Page, secret: string) {
+  await page.getByLabel("6-digit code").fill(totp(secret));
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 /** Requests a page from inside the signed-in browser (the test runner can't reach *.localhost). */

@@ -14,6 +14,7 @@ import { UsageSection } from "./usage";
 const savedMessages: Record<string, string> = {
   added: "School added.",
   updated: "Changes saved.",
+  two_step: "The proprietor's two-step sign-in is reset. They'll set it up again at their next sign-in.",
   disabled: "School disabled. Its pages are now hidden.",
   enabled: "School enabled. Its pages are visible again.",
 };

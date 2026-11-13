@@ -151,7 +151,8 @@ test.describe("who sees which students", () => {
     await signInAtSchool(page, person("north", "teacher"));
     await page.getByRole("link", { name: "My class" }).first().click();
     await expect(page.getByRole("heading", { name: /JSS 1A/ })).toBeAttached();
-    await expect(page.getByText("Setup Tolu North")).toBeVisible();
+    // Only the visible page counts (the home page stays loaded, hidden, after moving on).
+    await expect(page.getByRole("main").getByText("Setup Tolu North")).toBeVisible();
     await expect(page.getByText("Setup Chidi North")).toHaveCount(0);
     await expect(page.getByText("Setup Femi North")).toHaveCount(0);
     await page.goto(at(NORTH, "/students"));

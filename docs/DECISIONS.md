@@ -209,7 +209,11 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Exports** (FR-14.3): the student list (with main parent, phone and consent) and each of Today's lists, as Excel. Every download is logged.
   - **Parents** see each child's status today ("In school since 7:42 am", "Went home at 3:34 pm", "Not in yet today", "No school today").
   - **Owner console usage:** students, working cards, scans and messages this month, and staff accounts, as counts only. Each look is in the console log.
-  - **The dashboard is for the proprietor and admins.** *Assumed; owner to confirm whether teachers get a class version.*
+  - **The dashboard is for the proprietor and admins.**
+- **11 November 2026, owner's answers on Stage 9:**
+  - **The admin's home stays the live Today dashboard**, with Today at the gate for the full lists.
+  - **The proprietor can change the school's name** (and its short name, which starts every parent message) from Settings. The colour and the web address stay set by Wardwise. Each change is in the audit log with the old name. School admins can't change the name.
+  - **Teachers get a small live view of their own class** on their home page: in school, late, not in yet, gone home, and the names of those not in yet. Never another class.
 
 ## Completed work (reference)
 

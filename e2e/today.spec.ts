@@ -44,7 +44,8 @@ test.describe("today and settings", () => {
       await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
     }
     await expect(page.getByText(/^Starts 0:00, late after 0:01, closes 23:59/)).toBeVisible();
-    await expect(page.getByText(/The name, short name and colour are set by Wardwise/)).toBeVisible();
+    // Admins see that the proprietor changes the name and Wardwise the colour.
+    await expect(page.getByText(/The proprietor can change the name, and admins the logo. The colour is set by Wardwise./)).toBeVisible();
     await page.getByRole("link", { name: /^School times/ }).click();
     await expect(page).toHaveURL(/\/settings\/times$/);
     await page.getByRole("link", { name: "Back to settings" }).first().click();
@@ -83,5 +84,42 @@ test.describe("today and settings", () => {
     await expect(usage.getByText("Gate scans this month")).toBeVisible();
     await page.goto(at(CONSOLE, "/log"));
     await expect(page.getByText("Looked at a school's usage").first()).toBeVisible();
+  });
+});
+
+test.describe("school name and the teacher's class", () => {
+  test("only the proprietor changes the school's name, and it shows everywhere", async ({ page }) => {
+    // North, because the forgotten-password test gives South's proprietor a new password.
+    const NORTH_NAME = "E2E North College";
+    await signInAtSchool(page, person("north", "admin"));
+    await page.goto(at(NORTH, "/settings"));
+    await expect(page.getByRole("textbox", { name: /^School name/ })).toHaveCount(0);
+
+    await page.context().clearCookies();
+    await signInAtSchool(page, person("north", "proprietor"));
+    await page.goto(at(NORTH, "/settings"));
+    await page.getByRole("textbox", { name: /^School name/ }).fill("E2E North Academy");
+    await page.getByRole("textbox", { name: /^Short name/ }).fill("North Academy");
+    await page.getByRole("button", { name: "Save the name" }).click();
+    await expect(page.getByText("School name saved. It shows everywhere straight away.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Branding" }).getByText("E2E North Academy", { exact: true })).toBeVisible();
+    await page.goto(at(NORTH, "/audit"));
+    await expect(page.getByText(`Nora Proprietor changed the school's name from ${NORTH_NAME} to E2E North Academy`).first()).toBeVisible();
+
+    // Put it back for the other tests (the test setup also does this each run).
+    await page.goto(at(NORTH, "/settings"));
+    await page.getByRole("textbox", { name: /^School name/ }).fill(NORTH_NAME);
+    await page.getByRole("textbox", { name: /^Short name/ }).fill("North");
+    await page.getByRole("button", { name: "Save the name" }).click();
+    await expect(page.getByText("School name saved. It shows everywhere straight away.")).toBeVisible();
+  });
+
+  test("a teacher sees their own class right now", async ({ page }) => {
+    await signInAtSchool(page, person("north", "teacher"));
+    const now = page.getByRole("region", { name: "Your class right now" });
+    await expect(now).toBeVisible();
+    await expect(now.getByText("Live")).toBeVisible();
+    // Tayo leads JSS 1A: Setup Tolu North is in it; JSS 2A's students never appear.
+    await expect(page.getByText(/Gate (Inout|Absent) /)).toHaveCount(0);
   });
 });

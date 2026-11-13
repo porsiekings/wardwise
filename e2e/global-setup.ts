@@ -81,6 +81,23 @@ export default async function globalSetup() {
     }
   }
 
+  // Every run starts with the test schools' own names and colours (a test may rename one).
+  const { data: listed } = await asOwner.rpc("console_list_schools");
+  for (const s of Object.values(TEST_SCHOOLS)) {
+    const row = (listed as { id: string; subdomain: string }[]).find((x) => x.subdomain === s.subdomain);
+    if (row) {
+      const { error } = await asOwner.rpc("console_update_school", {
+        p_id: row.id,
+        p_name: s.name,
+        p_short_name: s.short,
+        p_brand_color: s.brand,
+        p_tint_color: s.tint,
+        p_address: null,
+      });
+      if (error) throw error;
+    }
+  }
+
   // One person per staff role at each test school.
   const admin = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });

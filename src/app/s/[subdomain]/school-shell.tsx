@@ -135,9 +135,11 @@ export function SchoolShell({
   const current: ShellPage | undefined =
     currentPage === "times" || currentPage === "calendar" || currentPage === "wording" ? "settings" : currentPage;
   const brand = { "--color-brand": school.brand_color, "--color-brand-tint": school.tint_color } as CSSProperties;
-  const places = me ? placesFor(me) : { all: [], bar: [], barEnd: [], more: [] };
+  // Before the two-step code (Stage 10) no page of the school opens, so no menu is shown.
+  const beforeCode = me?.two_step === "setup" || me?.two_step === "verify";
+  const places = me && !beforeCode ? placesFor(me) : { all: [], bar: [], barEnd: [], more: [] };
   const hasBar = places.bar.length > 1;
-  const manager = !!me && isPeopleManager(me.role);
+  const manager = !!me && isPeopleManager(me.role) && !beforeCode;
   const inMore = places.more.some((p) => p.key === current);
   const width = wide ? "max-w-6xl" : "max-w-3xl";
 

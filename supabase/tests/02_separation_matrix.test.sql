@@ -97,6 +97,10 @@ insert into public.message (school_id, guardian_id, student_id, kind, channel, t
 insert into public.password_reset_code (school_id, user_id, code_hash, expires_at)
   select m.school_id, m.user_id, 'fixture', now() from public.school_member m
   where m.role = 'gate_officer' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Stage 10: two-step backup codes.
+insert into public.two_step_backup_code (school_id, user_id, code_hash)
+  select m.school_id, m.user_id, 'fixture' from public.school_member m
+  where m.role = 'school_admin' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 -- Stage 8: the holiday calendar and excused absences.
 insert into public.non_school_day (school_id, day, name) values
   ('00000000-0000-0000-0000-0000000000aa', '2026-12-25', 'Fixture A'),
@@ -181,7 +185,7 @@ begin
       execute 'set local role anon';
     else
       perform set_config('request.jwt.claims',
-        json_build_object('sub', who.user_id, 'role', 'authenticated')::text, true);
+        json_build_object('sub', who.user_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
       execute 'set local role authenticated';
     end if;
 

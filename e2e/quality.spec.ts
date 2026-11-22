@@ -17,7 +17,8 @@ const SIZES = [
 const SCREENSHOT_SIZES = new Set(["phone", "tablet", "laptop"]);
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-type SignedInAs = "owner" | "admin" | "teacher" | "parent" | "gate";
+// "codeStep": a school admin after the password, before the two-step code (Stage 10).
+type SignedInAs = "owner" | "admin" | "teacher" | "parent" | "gate" | "codeStep";
 type Context = { schoolId: string; teacherId: string; studentId: string; guardianId: string };
 type Screen = { name: string; path: (ctx: Context) => string; host: string; as?: SignedInAs };
 const NORTH = schoolHost("north");
@@ -35,6 +36,7 @@ const SCREENS: Screen[] = [
   { name: "school-sign-in", host: NORTH, path: () => "/sign-in" },
   { name: "school-forgot-password", host: NORTH, path: () => "/forgot-password" },
   { name: "school-change-password", host: NORTH, path: () => "/change-password", as: "teacher" },
+  { name: "school-two-step-code", host: NORTH, path: () => "/two-step", as: "codeStep" },
   { name: "school-home-teacher", host: NORTH, path: () => "/home", as: "teacher" },
   { name: "school-home-admin", host: NORTH, path: () => "/home", as: "admin" },
   { name: "school-people", host: NORTH, path: () => "/people", as: "admin" },
@@ -88,7 +90,7 @@ const signedIn: Partial<Record<SignedInAs, BrowserContextOptions["storageState"]
 const ids: Context = { schoolId: "", teacherId: "", studentId: "", guardianId: "" };
 
 test.beforeAll(async ({ browser }) => {
-  for (const as of ["owner", "admin", "teacher", "parent", "gate"] as const) {
+  for (const as of ["owner", "admin", "teacher", "parent", "gate", "codeStep"] as const) {
     const context = await browser.newContext();
     const page = await context.newPage();
     if (as === "owner") {
@@ -97,6 +99,13 @@ test.beforeAll(async ({ browser }) => {
       ids.schoolId = href!.split("/").pop()!;
     } else if (as === "parent") {
       await signInAtSchool(page, testParent());
+    } else if (as === "codeStep") {
+      const ade = person("north", "admin");
+      await page.goto(at(NORTH, "/sign-in"));
+      await page.getByLabel("Email or phone number").fill(ade.login);
+      await page.getByLabel("Password").fill(ade.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.getByRole("heading", { name: "Enter your code" }).waitFor();
     } else {
       await signInAtSchool(page, person("north", as));
       if (as === "admin") {

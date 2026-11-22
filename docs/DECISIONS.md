@@ -214,6 +214,33 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **The admin's home stays the live Today dashboard**, with Today at the gate for the full lists.
   - **The proprietor can change the school's name** (and its short name, which starts every parent message) from Settings. The colour and the web address stay set by Wardwise. Each change is in the audit log with the old name. School admins can't change the name.
   - **Teachers get a small live view of their own class** on their home page: in school, late, not in yet, gone home, and the names of those not in yet. Never another class.
+- **13 November 2026, Stage 10 (MVP hardening), built from the approved plan:**
+  - **The PRD acceptance checklist** (section 18) is in `docs/ACCEPTANCE.md`. Each criterion points to the automated tests that prove it, and GitHub runs them on every push.
+  - **The morning rush:**
+    - A browser test puts 100 students through one gate on a 360px phone (`e2e/queue.spec.ts`). It checks each is confirmed within 2 seconds, all inside 10 minutes, exactly one arrival each, and a practice message for every parent. On this laptop: 58 seconds in total, typical scan 0.2 s, slowest 1.5 s.
+    - A load test puts 1,000 students through 3 gates at once (`npm run test:load`). On this laptop: 45 seconds, typical scan 0.1 s, slowest 0.7 s, none lost or doubled.
+    - The human queue test with real gate officers ("without confusion") is done at the pilot, with `docs/QUEUE-TEST.md`.
+  - **Speed:** the school homepage with photos now needs Lighthouse Performance **90+**, like every other page (owner's decision, 24 October 2026). GitHub already scored it 91 to 93 on every recent run, so no rebuild was needed.
+  - **Two-step verification for proprietors and school admins** (moved here from Stage 2):
+    - After the password, they enter a 6-digit code from a free authenticator app (for example Google Authenticator). *Assumed an app, not text messages: texts cost money and real SMS is switched off.*
+    - It's set up at their first sign-in with a QR code. 10 single-use backup codes are shown once, and new ones can be made from Settings.
+    - **The database enforces it:** until the second step is passed, a proprietor or admin gets nothing of the school's (every access rule goes through `my_membership()`).
+    - A lost phone: a backup code removes the old authenticator so a new one can be set up, with at most 5 wrong codes an hour. Without codes, the proprietor resets a school admin's two-step from People, and the Wardwise platform owner resets a proprietor's from the console. Every step is in the audit log.
+    - Teachers, gate officers, parents and students are unchanged.
+    - Authenticator codes are free on every Supabase plan.
+  - **Health check:** `/api/health` on the main address says only whether the database answers, for uptime monitoring.
+  - **Backups:** the restore drill (`npm run test:restore`) copies the whole database out, restores it into an empty one and checks every table and its row-level security. First run, 13 November 2026: all 26 tables (1,931 rows) matched.
+  - **Online demo:** the steps are in `docs/ONLINE-DEMO.md`. It waits for the owner's answers on the web address and the cost. On the free plans, the message sender runs every minute from the database's own timer (pg_cron and pg_net), because Vercel's free plan allows only a daily timer.
+  - **Security review** of access control and separation (PRD 18):
+    - Every table has `school_id` and row-level security, and the guard tests prove it.
+    - The new two-step functions refuse other schools and other roles (pgTAP `13_two_step`).
+    - The messages sender needs its secret.
+    - No school data is reachable before two-step.
+- **13 November 2026, owner's answers on Stage 10 (hosting):**
+  - **The online demo goes on free hosting now:** Vercel (free plan) for the app and Supabase (free plan, London) for the database. The owner creates both accounts; Claude guides each step.
+  - **Wardwise keeps running locally on the laptop too.** Both use demo data and practice messaging only.
+  - **Our own web address comes later:** the owner plans to buy wardwise.ng when it's available. Until then the demo uses free `.vercel.app` addresses: one each for the main page, the owner console and each demo school, because free `.vercel.app` addresses can't have school subdomains.
+  - Free plans have no daily backups, so the demo holds demo data only. Paid plans are decided before the pilot.
 
 ## Completed work (reference)
 

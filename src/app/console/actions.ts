@@ -101,6 +101,16 @@ export async function setSchoolStatus(id: string, status: "active" | "disabled")
   return { goTo: `/schools/${id}?saved=${status === "disabled" ? "disabled" : "enabled"}` };
 }
 
+// Stage 10: a proprietor who lost their phone and their backup codes. Removes their
+// authenticator so they set up two-step again; logged in both logs.
+export async function resetProprietorTwoStep(schoolId: string): Promise<FormState> {
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("console_reset_two_step", { p_school_id: schoolId });
+  if (error?.code === "42501") return { goTo: "/sign-in" };
+  if (error) return { error: explainDatabaseError(error) };
+  return { goTo: `/schools/${schoolId}?saved=two_step` };
+}
+
 // Sets (or replaces) a school's proprietor. The database checks the owner again,
 // switches off the previous proprietor and logs it in both the console log and the
 // school's own audit log.

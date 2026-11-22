@@ -4,8 +4,8 @@
 // Pages: the main page, a school's public homepage with and without photos, and the gate
 // screen (Stage 6), opened by a test gate officer made fresh for each run.
 //
-// Owner's decision (24 October 2026): a homepage FULL OF PHOTOS needs Performance 80+ for
-// now, and 90+ by Stage 10 (MVP hardening). Everything else stays at 90+.
+// Owner's decision (24 October 2026): a homepage FULL OF PHOTOS needed Performance 80+ until
+// Stage 10. From Stage 10 (MVP hardening) every page needs 90+.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -22,8 +22,8 @@ const PAGES = [
   { name: "main page", url: `http://localhost:${PORT}/` },
   // Text only, no photos (run "npm run demo:website" first; GitHub does).
   { name: "school homepage without photos (Echelon)", url: `http://echelon.localhost:${PORT}/` },
-  // Full of photos (GitHub uses drawn test photos). Raise to 90 in Stage 10.
-  { name: "school homepage with photos (Samdeb)", url: `http://samdeb.localhost:${PORT}/`, minPerformance: 80 },
+  // Full of photos (GitHub uses drawn test photos).
+  { name: "school homepage with photos (Samdeb)", url: `http://samdeb.localhost:${PORT}/` },
   // Signed in as a gate officer: the screen used every school morning.
   { name: "gate screen (Samdeb)", url: `http://samdeb.localhost:${PORT}/gate`, signedIn: true },
 ];

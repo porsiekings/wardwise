@@ -1,6 +1,7 @@
 // Stage 2: signing in, the roles, managing people, the audit log, and keeping schools apart.
 import { expect, test, type Page } from "@playwright/test";
-import { at, CONSOLE, person, schoolHost, signInAsOwner, signInAtSchool } from "./helpers";
+import { at, CONSOLE, enterTwoStepCode, person, schoolHost, signInAsOwner, signInAtSchool } from "./helpers";
+import { totp } from "./totp";
 
 const WRONG = "That email, phone number or password is wrong. Try again.";
 const unique = () => Date.now().toString(36) + Math.floor(Math.random() * 1000);
@@ -163,6 +164,10 @@ test("forgotten password: the email link lets them choose a new one", async ({ p
   }).toPass({ timeout: 30_000 });
 
   await page.goto(link);
+  // A proprietor passes two-step first (Stage 10), then chooses the new password.
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+  await expect(page).toHaveURL(/next=password/);
+  await enterTwoStepCode(page, who.totp!);
   await expect(page.getByRole("heading", { name: "Choose your password" })).toBeVisible();
   await page.getByLabel("New password").fill("southreset2026");
   await page.getByLabel("Type it again").fill("southreset2026");
@@ -199,6 +204,16 @@ test("the platform owner sets a new school's proprietor, who signs in at the sch
   await theirs.getByLabel("Email or phone number").fill(login);
   await theirs.getByLabel("Password").fill(temporary);
   await theirs.getByRole("button", { name: "Sign in" }).click();
+  // Stage 10: a new proprietor sets up two-step first, with an authenticator app.
+  await expect(theirs.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
+  await theirs.getByRole("button", { name: "Show my QR code" }).click();
+  await expect(theirs.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+  await theirs.getByText("Can't scan? Type a key instead").click();
+  const secret = (await theirs.getByTestId("two-step-secret").textContent())!.trim();
+  await theirs.getByLabel("6-digit code").fill(totp(secret));
+  await theirs.getByRole("button", { name: "Turn on two-step" }).click();
+  await expect(theirs.getByRole("list", { name: "Backup codes" }).getByRole("listitem")).toHaveCount(10);
+  await theirs.getByRole("link", { name: "I've saved my codes" }).click();
   await theirs.getByLabel("New password").fill("proprietor2026");
   await theirs.getByLabel("Type it again").fill("proprietor2026");
   await theirs.getByRole("button", { name: "Save password" }).click();

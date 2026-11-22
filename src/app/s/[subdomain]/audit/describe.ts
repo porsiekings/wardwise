@@ -182,6 +182,15 @@ export function describe(e: Entry): string {
       return `${who} changed the school's name${e.details.from ? ` from ${e.details.from}` : ""} to ${them}`;
     case "students_exported":
       return `${who} downloaded the student list (${e.details.count === 1 ? "1 student" : `${e.details.count ?? 0} students`})`;
+    // Stage 10: two-step sign-in.
+    case "two_step_set_up":
+      return `${who} set up two-step sign-in`;
+    case "two_step_backup_used":
+      return `${who} used a backup code (lost phone)`;
+    case "two_step_backup_wrong":
+      return `${who} typed a wrong backup code`;
+    case "two_step_reset":
+      return `${who} reset ${them}'s two-step sign-in`;
     case "absence_auto_changed":
       return `${who} ${e.details.on ? `switched on automatic absence alerts at ${hm(e.details.at)}` : "switched off automatic absence alerts"}`;
     default:

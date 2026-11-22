@@ -68,6 +68,9 @@ export async function signIn(subdomain: string, _prev: FormState, form: FormData
   }
   const { data } = await supabase.rpc("member_signed_in");
   const mustChange = (data as { must_change_password: boolean }[] | null)?.[0]?.must_change_password;
+  // Proprietors and school admins: the authenticator code next (Stage 10).
+  const twoStep = (me as { two_step: string }[])[0].two_step;
+  if (twoStep === "setup" || twoStep === "verify") return { goTo: "/two-step" };
   return { goTo: mustChange ? "/change-password" : "/home" };
 }
 
@@ -204,6 +207,14 @@ export async function setAccountStatus(userId: string, status: "active" | "disab
   // Also block or unblock their sign-in account, so no new session can start.
   await setSignInBlocked(userId, status === "disabled");
   return { goTo: `/people/${userId}?saved=${status}` };
+}
+
+/** Stage 10: the proprietor resets a school admin's two-step sign-in (a lost phone and lost codes). */
+export async function resetTwoStep(userId: string): Promise<FormState> {
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("people_reset_two_step", { p_user_id: userId });
+  if (error) return { error: explain(error) };
+  return { goTo: `/people/${userId}?saved=two_step` };
 }
 
 export async function newTemporaryPassword(userId: string): Promise<FormState> {

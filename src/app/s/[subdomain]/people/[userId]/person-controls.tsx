@@ -6,10 +6,10 @@ import { TemporaryPassword } from "@/components/field";
 import { cardClass, errorClass, primaryButtonClass, secondaryButtonClass, choiceClass } from "@/components/ui";
 import { useGoTo } from "@/components/use-go-to";
 import { roleLabel, type Role } from "@/lib/roles";
-import { changeRole, newTemporaryPassword, setAccountStatus, type FormState } from "../../actions";
+import { changeRole, newTemporaryPassword, resetTwoStep, setAccountStatus, type FormState } from "../../actions";
 import type { Person } from "../people-data";
 
-export function PersonControls({ person, roles }: { person: Person; roles: Role[] }) {
+export function PersonControls({ person, roles, twoStepOn = false }: { person: Person; roles: Role[]; twoStepOn?: boolean }) {
   const [roleState, roleAction, rolePending] = useActionState<FormState, FormData>(
     changeRole.bind(null, person.user_id),
     {},
@@ -77,6 +77,24 @@ export function PersonControls({ person, roles }: { person: Person; roles: Role[
                 )}
               </form>
             )}
+          </div>
+        </section>
+      )}
+
+      {twoStepOn && (
+        <section className={cardClass}>
+          <h2 className="text-heading font-bold">Reset their two-step sign-in</h2>
+          <p className="mt-2 text-body text-ink-muted">
+            For a lost phone when they have no backup codes left. Their old phone stops working at once, and
+            they set up two-step again the next time they sign in.
+          </p>
+          <div className="mt-3">
+            <ActionButton
+              action={resetTwoStep.bind(null, person.user_id)}
+              label="Reset two-step"
+              pendingLabel="Resetting…"
+              className={secondaryButtonClass}
+            />
           </div>
         </section>
       )}

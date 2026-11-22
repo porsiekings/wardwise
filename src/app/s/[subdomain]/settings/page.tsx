@@ -12,6 +12,7 @@ import { SchoolShell } from "../school-shell";
 import { Toast } from "@/components/app-client";
 import { requireRecordsManager } from "../students/records";
 import { SchoolNameForm } from "./name-form";
+import { TwoStepCodes } from "./two-step-codes";
 
 // Every school setting in one place (PRD 6.15), each with what it's set to now and where to
 // change it. The settings themselves live on their own pages.
@@ -56,6 +57,7 @@ async function Settings({
       supabase.from("non_school_day").select("day, name").gte("day", today).order("day").limit(1),
       supabase.rpc("dashboard_summary"),
     ]);
+  const { data: codesLeft } = await supabase.rpc("two_step_backup_codes_left");
   const t = (times as { start_time: string | null; late_after: string | null; close_time: string | null; close_time_friday: string | null; duplicate_seconds: number }[] | null)?.[0];
   const a = (auto as { auto: boolean; at: string }[] | null)?.[0];
   const budget = (budgetRows as Budget[] | null)?.[0];
@@ -164,6 +166,10 @@ async function Settings({
         <RowList className="mt-3 shadow-none ring-1 ring-line">
           <Row href="/website/details" lead={<IconTile tone="purple"><EditIcon /></IconTile>} title="Change the logo" detail="On the website editor" />
         </RowList>
+      </section>
+      <SectionTitle>Your sign-in</SectionTitle>
+      <section className={cardClass} aria-label="Your two-step sign-in">
+        <TwoStepCodes left={typeof codesLeft === "number" ? codesLeft : 0} />
       </section>
       <p className="mt-4 px-1 text-caption text-ink-muted">Grading scales come with report cards, in a later stage.</p>
     </SchoolShell>

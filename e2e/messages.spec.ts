@@ -78,6 +78,14 @@ test.describe("parent messages (practice mode)", () => {
     const s = students().absent;
     await signInAtSchool(page, person("north", "admin"));
     await page.goto(at(NORTH, "/today"));
+    // No school on Saturdays and Sundays (Lagos time), so no alerts are due: the button stays
+    // away. The sending itself is also proved by the database tests (09_messages) on any day.
+    const lagosDay = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" })).getDay();
+    if (lagosDay === 0 || lagosDay === 6) {
+      await expect(page.getByText("Nobody is waiting for an absence alert.", { exact: false })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Send absence alerts/ })).toHaveCount(0);
+      return;
+    }
     await page.getByRole("button", { name: /^Send absence alerts \(\d+\)$/ }).click();
     await expect(page.getByText(/^Absence alerts sent for \d+ students?\.$/)).toBeVisible();
     // Everyone not in has had one now, so there's nothing more to send today.

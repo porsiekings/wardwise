@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("home page loads on a 360px phone", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Wardwise: coming soon" }),
+    page.getByRole("heading", { level: 1, name: "From the school gate to the report card." }),
   ).toBeVisible();
 });
 

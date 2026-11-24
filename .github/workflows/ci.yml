@@ -17,6 +17,8 @@ jobs:
       MESSAGING_MODE: sandbox
       MESSAGING_RETRY_SECONDS: "0"
       SHOW_PRACTICE_CODES: "1"
+      # Stage 10b: a made-up WhatsApp number, so the front page shows its button in the tests.
+      WARDWISE_WHATSAPP: "2348000000000"
     steps:
       - uses: actions/checkout@v7
 

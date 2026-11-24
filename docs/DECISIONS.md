@@ -276,6 +276,14 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Order:** (1) online addresses; (2) sample school data online; (3) staff photo at first sign-in; (4) push notifications; (5) redesign of the signed-in pages; (6) demo rehearsal. After Samdeb says yes: their photos and logo; hand over (clear Samdeb's sample data, create the real proprietor); wardwise.ng and a real email sender; the Stage 11 checklist.
   - **Claude's advice, noted by the owner:** buy wardwise.ng before the demo if possible, and start Samdeb's consent and the legal check now.
   - **Before real Samdeb people use it:** Samdeb's written consent, the London data legal check, a paid Supabase plan with daily backups, and the owner's written approval to contact real parents.
+  - **10c-2, the sample Samdeb online (owner's answers the same day):**
+    - **Only Samdeb goes online** as a sample school. Echelon, a future customer, stays on the laptop.
+    - **The free stock photos may be used online** on Samdeb's sample website until Samdeb sends its own (this changes "laptop only" from 24 October 2026).
+    - The setup scripts take `--online`: only our own Supabase project, only Samdeb, settings from `.env.online.local` (never in Git), and a typed "samdeb" to confirm. Online sample passwords are longer and kept in `demo-accounts.online.local.md` (never in Git).
+    - **The owner adds each school in the console** ("Add a school"), online as for real schools later.
+    - **Permissions written down explicitly** (`20261124090000_explicit_grants.sql`): new Supabase projects no longer give tables and functions to the app's roles automatically, so online nobody could read anything. The update gives each role exactly what it has on the laptop (all 375 rights compared, identical); row-level security is unchanged.
+    - **The practice message sender runs every minute online** from Supabase's timer, with its secret in Vercel and Supabase Vault (never in Git). Messages stay practice only.
+    - **The plan to show Samdeb, then hand over:** the sample students, parents, cards and staff are removed; the real proprietor is created in the console; the school fills in its own data through Wardwise (People, Students import, Cards, Website) or sends it to be loaded.
   - **10c-1, online addresses:** a new setting `SITE_ADDRESSES` gives the console and each school a whole address of its own on free hosting (for example `console=wardwise-console.vercel.app, samdeb=samdeb-wardwise.vercel.app`). The address still only chooses which pages to show; what data anyone sees is still decided by their account on the server. Empty on the laptop and on wardwise.ng.
   - **Contact is by WhatsApp.** The owner's number comes from the `WARDWISE_WHATSAPP` setting, never the code, and the button is hidden until it's set. GitHub's tests use the made-up number 234 800 000 0000.
   - **No prices, sign-up or payments yet** (the "Later" row).

@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { target } from "./target.mjs";
 
 const PEOPLE = [
   { school: "samdeb", role: "proprietor", name: "Adaeze Okafor", login: "proprietor@samdeb.wardwise.test" },
@@ -17,12 +18,8 @@ const PEOPLE = [
   { school: "echelon", role: "gate_officer", name: "Yusuf Bello", login: "+2348000000002" },
 ];
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
-  console.error("\nDemo accounts are for the local database only.\n");
-  process.exit(1);
-}
-const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, {
+const { online, url, secretKey, notesFile, wantSchool } = await target();
+const admin = createClient(url, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -30,11 +27,11 @@ const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, {
 const signInEmail = (login) => (login.startsWith("+") ? `${login.slice(1)}@phone.wardwise.invalid` : login);
 const showLogin = (login) =>
   login.startsWith("+") ? `0${login.slice(4, 7)} ${login.slice(7, 10)} ${login.slice(10)}` : login;
-// Letters and numbers, no look-alike characters.
+// Letters and numbers, no look-alike characters. Longer online, where anyone can try them.
 const password = () => {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
   const pick = () => abc[randomBytes(1)[0] % abc.length];
-  return Array.from({ length: 12 }, pick).join("") + "7k";
+  return Array.from({ length: online ? 18 : 12 }, pick).join("") + "7k";
 };
 
 async function findUser(email) {
@@ -47,7 +44,7 @@ async function findUser(email) {
 }
 
 const rows = [];
-for (const p of PEOPLE) {
+for (const p of PEOPLE.filter((p) => wantSchool(p.school))) {
   const email = signInEmail(p.login);
   const pw = password();
   let user = await findUser(email);
@@ -79,12 +76,16 @@ for (const p of PEOPLE) {
 }
 
 writeFileSync(
-  "demo-accounts.local.md",
+  notesFile,
   [
-    "# Demo accounts (local only, never saved to Git)",
+    online ? "# Demo accounts ONLINE (never saved to Git)" : "# Demo accounts (local only, never saved to Git)",
     "",
-    "Invented people for testing. Run `npm run demo:accounts` again for fresh passwords.",
-    "Sign in at http://<school>.localhost:3000/sign-in (use the port `npm run dev` shows).",
+    online
+      ? "Invented people for the online demo. Run `npm run demo:accounts -- --online` again for fresh passwords."
+      : "Invented people for testing. Run `npm run demo:accounts` again for fresh passwords.",
+    online
+      ? "Sign in at https://samdeb-wardwise.vercel.app/sign-in"
+      : "Sign in at http://<school>.localhost:3000/sign-in (use the port `npm run dev` shows).",
     "",
     "| School | Role | Name | Sign in with | Password |",
     "| --- | --- | --- | --- | --- |",
@@ -92,4 +93,4 @@ writeFileSync(
     "",
   ].join("\n"),
 );
-console.log(`\n${rows.length} demo accounts ready. Their sign-in details are in demo-accounts.local.md\n`);
+console.log(`\n${rows.length} demo accounts ready. Their sign-in details are in ${notesFile}\n`);

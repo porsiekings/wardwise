@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
 import { cardClass, fadeInClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
 import { ActionButton } from "@/components/action-button";
+import { addressFor, siteAddresses } from "@/lib/hosts";
 import { setSchoolStatus, updateSchool } from "../../actions";
 import { handleRefusal, ownerClient, type ConsoleSchool } from "../../owner";
 import { SchoolForm } from "../../school-form";
@@ -120,8 +121,10 @@ async function EditSchool({
   );
 }
 
-/** console.localhost:3000 becomes samdeb.localhost:3000. */
+/** The school's own address from SITE_ADDRESSES, or console.localhost:3000 becomes samdeb.localhost:3000. */
 async function schoolPageUrl(subdomain: string) {
+  const named = addressFor(subdomain, siteAddresses(process.env.SITE_ADDRESSES));
+  if (named) return `https://${named}`;
   const host = (await headers()).get("host") ?? "";
   const proto = host.startsWith("localhost") || host.includes(".localhost") ? "http" : "https";
   return `${proto}://${host.replace(/^console\./, `${subdomain}.`)}`;

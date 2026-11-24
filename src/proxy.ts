@@ -1,13 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { rootDomains, siteForHost } from "@/lib/hosts";
+import { rootDomains, siteAddresses, siteForHost } from "@/lib/hosts";
 
 // Sends each web address to its part of the app:
 //   localhost / wardwise.ng                 -> the main pages
 //   console.localhost / console.wardwise.ng -> src/app/console
 //   samdeb.localhost / samdeb.wardwise.ng   -> src/app/s/[subdomain]
 export async function proxy(request: NextRequest) {
-  const site = siteForHost(request.headers.get("host"), rootDomains(process.env.ROOT_DOMAINS));
+  const site = siteForHost(
+    request.headers.get("host"),
+    rootDomains(process.env.ROOT_DOMAINS),
+    siteAddresses(process.env.SITE_ADDRESSES),
+  );
   const url = request.nextUrl.clone();
   const path = url.pathname;
 

@@ -51,4 +51,7 @@ test("the demo school link follows the settings", () => {
   expect(demoSchoolUrl(undefined, "localhost")).toBe("http://samdeb.localhost:3002");
   expect(demoSchoolUrl(undefined, "wardwise.ng,localhost")).toBe("https://samdeb.wardwise.ng");
   expect(demoSchoolUrl("https://samdeb-wardwise.vercel.app", "localhost")).toBe("https://samdeb-wardwise.vercel.app");
+  expect(demoSchoolUrl(undefined, "wardwise-ten.vercel.app", "console=c.vercel.app, samdeb=samdeb-x.vercel.app")).toBe(
+    "https://samdeb-x.vercel.app",
+  );
 });

@@ -266,6 +266,17 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - The Vercel project is called **wardwise** (the owner wants a live website, not a "demo" site), at `wardwise-ten.vercel.app` until wardwise.ng is bought. It's connected to the London Supabase project through Vercel's Supabase connection.
   - The website itself is live. School data stays sample data and messages stay practice only until Stage 11 (legal check, written consent, paid plan with backups).
   - **Stage 10b approved by the owner the same day.**
+- **24 November 2026, Stage 10c plan (handing Samdeb its own real Wardwise), approved by the owner:**
+  - **Revised the same day, after talking it through with the owner:**
+    - **No self sign-up, join links or invitation emails.** Accounts stay as built in Stage 2: the owner creates a school's proprietor; the proprietor and admins add staff and choose their job; Wardwise makes a temporary password shown once, and the person chooses their own at first sign-in.
+    - **Staff photos:** each staff member adds their own photo at first sign-in (camera or gallery), with "Skip for now" and a reminder; an admin can replace it. Private to the school.
+    - **Parent alerts: push notifications first** (free; the parent allows them once on their phone), SMS as the backup before all parents rely on it, WhatsApp when the owner has the API. This replaces "WhatsApp first". In the demo, alerts go only to the owner's own phone.
+    - **Staff records** (certificates, qualifications) come later as their own feature: proprietor and admin only, every view logged, deleted when staff leave.
+    - **The signed-in pages get a redesign with depth**, the owner choosing from 2–3 designs first.
+  - **Order:** (1) online addresses; (2) sample school data online; (3) staff photo at first sign-in; (4) push notifications; (5) redesign of the signed-in pages; (6) demo rehearsal. After Samdeb says yes: their photos and logo; hand over (clear Samdeb's sample data, create the real proprietor); wardwise.ng and a real email sender; the Stage 11 checklist.
+  - **Claude's advice, noted by the owner:** buy wardwise.ng before the demo if possible, and start Samdeb's consent and the legal check now.
+  - **Before real Samdeb people use it:** Samdeb's written consent, the London data legal check, a paid Supabase plan with daily backups, and the owner's written approval to contact real parents.
+  - **10c-1, online addresses:** a new setting `SITE_ADDRESSES` gives the console and each school a whole address of its own on free hosting (for example `console=wardwise-console.vercel.app, samdeb=samdeb-wardwise.vercel.app`). The address still only chooses which pages to show; what data anyone sees is still decided by their account on the server. Empty on the laptop and on wardwise.ng.
   - **Contact is by WhatsApp.** The owner's number comes from the `WARDWISE_WHATSAPP` setting, never the code, and the button is hidden until it's set. GitHub's tests use the made-up number 234 800 000 0000.
   - **No prices, sign-up or payments yet** (the "Later" row).
 - **22 November 2026, security update:** Next.js 16.4.3 to **16.4.6**. 16.4.3 had 7 known security problems, including cached pages leaking between different addresses, and each school has its own address. `npm audit` now finds no problems.

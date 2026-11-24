@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <FrontPage
       whatsapp={whatsappLink(process.env.WARDWISE_WHATSAPP)}
-      demoUrl={demoSchoolUrl(process.env.WARDWISE_DEMO_URL, process.env.ROOT_DOMAINS)}
+      demoUrl={demoSchoolUrl(process.env.WARDWISE_DEMO_URL, process.env.ROOT_DOMAINS, process.env.SITE_ADDRESSES)}
     />
   );
 }

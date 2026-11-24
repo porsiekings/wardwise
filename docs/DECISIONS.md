@@ -242,6 +242,34 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Our own web address comes later:** the owner plans to buy wardwise.ng when it's available. Until then the demo uses free `.vercel.app` addresses: one each for the main page, the owner console and each demo school, because free `.vercel.app` addresses can't have school subdomains.
   - Free plans have no daily backups, so the demo holds demo data only. Paid plans are decided before the pilot.
 
+- **22 November 2026, Stage 10b (Wardwise's own front page), approved plan:**
+  - **The main address presents Wardwise as a full school management system:** *"From the school gate to the report card."* It walks through a school day in Wardwise, lists everything a school runs, says why it's made for Nigerian schools and how children's data is kept safe, and ends with a WhatsApp contact.
+  - **Honesty labels:** every part is marked **Available now** (what the demo shows today) or **Coming soon** (only what the PRD plans for a later phase: class attendance, the timetable, announcements, parent-teacher messages, results and report cards, fees). The owner left this balance to Claude: the coming parts get equal space, clearly labelled.
+  - **The look (creative reset the same day, at the owner's request for an immersive, 3D, premium experience):**
+    - **Colours:** charcoal `#16181C` and warm ivory `#F6F1E7` rooms, stone neutrals, a new **Wardwise green** (`#3CCF7E` glow, `#1A6F47` on light) used only as an accent, and warm yellow `#F5B700` only for the main button.
+    - **Opening:** an oversized headline with Wardwise drawn as objects floating in a dark, lit 3D space: the live dashboard, an ID card being scanned, the parent's WhatsApp, a report card (marked Coming soon) and status chips. Real CSS 3D (perspective, layers, shadows, light). It turns towards a mouse on hover.
+    - **Sections:** a scroll story at the gate (card scanned, checked in, Mum told), the school day as a sideways sequence of tilted tiles (solid for available now, dashed for coming soon), the areas as one big typographic list, each school's data as sealed glass layers, and a fan of ID cards beside the closing ask. Much less text.
+    - **No Three.js and no browser code** (owner's brief allowed it only if justified): the page must stay fast on low-cost phones. Scroll effects use the browser's own scroll timelines; older browsers show everything, still. "Reduce motion" stills it all.
+    - The brief mentioned WordPress; Wardwise is built with Next.js, so the page was built there.
+    - Earlier looks (indigo register, Lagos yellow) are dropped.
+  - **Photography (23 November 2026, owner's request):** 7 Pexels photos (free licence; credits in `src/app/front/photos/CREDITS.md`), chosen to show Nigerian secondary school life, each worked into the 3D design rather than dropped in as a box:
+    - **Opening:** a classroom behind the floating objects, softened (blur built into the file) and darkened.
+    - **Gate story:** a mother and daughter, who appear behind the phone at "Mum gets a WhatsApp".
+    - **School day:** a full-width lesson photo, with the section heading rising out of its shadow.
+    - **Everything your school runs:** a teacher with students and a proprietor at her laptop, with a report card and a live chip floating between them.
+    - **Kept safe:** students arriving, sealed in the top "Your school" glass layer.
+    - **Closing:** laughing classmates behind the fan of ID cards.
+    - The app serves AVIF or WebP at the right size for each screen. Photos below the opening load as you scroll.
+    - **For speed:** the opening photo isn't given top priority, there are no blurred placeholders, and the handwriting font is no longer used on this page. Sections are never hidden before they scroll into view.
+    - **Open item before wardwise.ng goes public:** Pexels doesn't promise model releases for the people shown, including children. Confirm releases or replace them with photos taken with written consent (NDPA 2023).
+- **24 November 2026, Wardwise goes online:**
+  - The Vercel project is called **wardwise** (the owner wants a live website, not a "demo" site), at `wardwise-ten.vercel.app` until wardwise.ng is bought. It's connected to the London Supabase project through Vercel's Supabase connection.
+  - The website itself is live. School data stays sample data and messages stay practice only until Stage 11 (legal check, written consent, paid plan with backups).
+  - **Stage 10b approved by the owner the same day.**
+  - **Contact is by WhatsApp.** The owner's number comes from the `WARDWISE_WHATSAPP` setting, never the code, and the button is hidden until it's set. GitHub's tests use the made-up number 234 800 000 0000.
+  - **No prices, sign-up or payments yet** (the "Later" row).
+- **22 November 2026, security update:** Next.js 16.4.3 to **16.4.6**. 16.4.3 had 7 known security problems, including cached pages leaking between different addresses, and each school has its own address. `npm audit` now finds no problems.
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk

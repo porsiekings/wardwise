@@ -2,6 +2,8 @@
 // change. Honesty rule (DECISIONS, Stage 10b): "now" only for what the demo can show today;
 // "soon" only for what the PRD plans in a later phase.
 
+import { addressFor, siteAddresses } from "@/lib/hosts";
+
 export type Status = "now" | "soon";
 
 export const STATUS_LABEL: Record<Status, string> = { now: "Available now", soon: "Coming soon" };
@@ -132,9 +134,15 @@ export function whatsappLink(number: string | undefined) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(WHATSAPP_GREETING)}`;
 }
 
-/** The demo school's website: WARDWISE_DEMO_URL, or Samdeb at the first web address. */
-export function demoSchoolUrl(demoUrl: string | undefined, rootDomains: string | undefined) {
+/** The demo school's website: WARDWISE_DEMO_URL, Samdeb's own address, or Samdeb at the first web address. */
+export function demoSchoolUrl(
+  demoUrl: string | undefined,
+  rootDomains: string | undefined,
+  addresses?: string,
+) {
   if (demoUrl) return demoUrl;
+  const named = addressFor("samdeb", siteAddresses(addresses));
+  if (named) return `https://${named}`;
   const root = (rootDomains ?? "localhost").split(",")[0].trim() || "localhost";
   return root === "localhost" ? "http://samdeb.localhost:3002" : `https://samdeb.${root}`;
 }

@@ -2,7 +2,7 @@
 
 The online demo is a copy of Wardwise on the internet, for showing schools. It uses **demo data and practice messaging only** (CLAUDE.md rules 5 and 6). Nothing in it can reach a real phone or take real money.
 
-It is not set up yet. It waits for the owner's answers on the web address and the cost (Stage 10 questions). These are the steps, done one at a time, with Claude giving each click.
+It is live at `wardwise-ten.vercel.app` (Vercel project `wardwise`, set up 24 November 2026). These are the steps, done one at a time, with Claude giving each click.
 
 ## What it needs
 
@@ -23,6 +23,7 @@ It is not set up yet. It waits for the owner's answers on the web address and th
    - `MESSAGES_SECRET` (long random text).
    - **Leave `SHOW_PRACTICE_CODES` empty.**
 4. **Web address:** add the domain and a wildcard `*.domain` in Vercel, and point the domain's DNS at Vercel.
+   - **Until wardwise.ng is bought (free `.vercel.app` addresses):** in Vercel → Settings → Domains, add `wardwise-console.vercel.app` and one address per school (for example `samdeb-wardwise.vercel.app`). Then set `SITE_ADDRESSES` to `console=wardwise-console.vercel.app, samdeb=samdeb-wardwise.vercel.app`, and add each address under Supabase → Authentication → URL Configuration → Redirect URLs as `https://<address>/**`, so password-reset links work.
 5. **Message sender every minute:** in the Supabase SQL editor, switch on `pg_net` and schedule a call to the app. The secret goes in Supabase Vault, never in Git:
 
    ```sql

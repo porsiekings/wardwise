@@ -7,13 +7,10 @@
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { target } from "./target.mjs";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
-  console.error("\nDemo students are for the local database only.\n");
-  process.exit(1);
-}
-const db = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const { online, url, secretKey, notesFile, wantSchool } = await target();
+const db = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const SURNAMES = ["Adeyemi", "Okafor", "Bello", "Eze", "Ibrahim", "Olawale", "Nwosu", "Abubakar", "Onyeka", "Adebayo",
   "Okonkwo", "Usman", "Babatunde", "Chukwu", "Salami", "Afolabi", "Danjuma", "Ogunleye", "Uche", "Lawal"];
@@ -78,7 +75,7 @@ const SCHOOLS = [
 
 const password = () => {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
-  return Array.from({ length: 12 }, () => abc[randomBytes(1)[0] % abc.length]).join("") + "7k";
+  return Array.from({ length: online ? 18 : 12 }, () => abc[randomBytes(1)[0] % abc.length]).join("") + "7k";
 };
 
 async function login(email, phone) {
@@ -100,7 +97,7 @@ async function login(email, phone) {
 }
 
 const notes = ["", "## Demo parent and student logins (demo:students)", "", "| School | Role | Name | Signs in with | Password |", "| --- | --- | --- | --- | --- |"];
-for (const s of SCHOOLS) {
+for (const s of SCHOOLS.filter((s) => wantSchool(s.subdomain))) {
   const rows = makeStudents(s.prefix, s.block, s.seed);
   const { data: added, error } = await db.rpc("platform_seed_students", {
     p_subdomain: s.subdomain,
@@ -148,9 +145,9 @@ for (const s of SCHOOLS) {
   notes.push(`| ${s.subdomain} | student | ${student.full_name} | ${studentEmail} | \`${pupil.pw}\` |`);
 }
 
-if (existsSync("demo-accounts.local.md")) {
-  appendFileSync("demo-accounts.local.md", notes.join("\n") + "\n");
-  console.log("Parent and student logins added to demo-accounts.local.md (never saved to Git).");
+if (existsSync(notesFile)) {
+  appendFileSync(notesFile, notes.join("\n") + "\n");
+  console.log(`Parent and student logins added to ${notesFile} (never saved to Git).`);
 } else {
   console.log(notes.join("\n"));
 }

@@ -30,14 +30,17 @@ It is live at `wardwise-ten.vercel.app` (Vercel project `wardwise`, set up 24 No
    select vault.create_secret('<MESSAGES_SECRET>', 'messages_secret');
    select cron.schedule('wardwise-send-messages', '* * * * *', $$
      select net.http_post(
-       url := 'https://<demo address>/api/messages/send',
+       url := 'https://wardwise-ten.vercel.app/api/messages/send',
        headers := jsonb_build_object('authorization', 'Bearer ' ||
          (select decrypted_secret from vault.decrypted_secrets where name = 'messages_secret'))
      ) $$);
    ```
 
    (Vercel's free plan only allows a daily timer, so the database's own timer does this.)
-6. **Demo data:** the owner account (`npm run owner:create`), then the demo schools and people (`npm run demo:accounts`, `demo:students`, `demo:website`), pointed at the online database.
+6. **Demo data** (done 24 November 2026), Samdeb only:
+   - Put the online settings in `.env.online.local` (never in Git): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `OWNER_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `MESSAGES_SECRET`.
+   - `npm run owner:create -- --online`, then sign in to the console, set up two-step, and **Add a school**: Samdeb School, Samdeb, `samdeb`, `#065F46`, `#ECFDF5`.
+   - `npm run demo:accounts -- --online`, `npm run demo:students -- --online`, `npm run demo:website -- --online`. Each asks you to type `samdeb`. Passwords go to `demo-accounts.online.local.md`.
 7. **Uptime check:** a free uptime monitor watching `https://<demo address>/api/health` every 5 minutes, emailing the owner if it fails.
 8. **Checks:** `npm run test:load` against the demo (with `LOAD_TEST_ALLOW_REMOTE=1`), then sign in on an Android phone, scan a demo card and see the practice message.
 

@@ -1,7 +1,7 @@
 // npm run demo:website
-// Fills the demo schools' websites on the LOCAL database with invented text and, with the
-// owner's permission (24 October 2026), free stock photos from Unsplash. Laptop only:
-// never online, and replaced by each school's own content and photos in the editor.
+// Fills the demo schools' websites with invented text and, with the owner's permission
+// (24 October 2026), free stock photos from Unsplash. Online (`-- --online`), Samdeb only, until
+// Samdeb's own photos arrive (owner, 24 November 2026); they replace these in the editor.
 // Fake street, clearly fake phone numbers (0800 000 ...) and .test emails (CLAUDE.md rule 6).
 //
 // npm run demo:website -- --test-photos
@@ -9,13 +9,10 @@
 // this so the speed check measures a homepage with real-sized photos (owner, 24 October 2026).
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
+import { target } from "./target.mjs";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
-  console.error("\nDemo content is for the local database only.\n");
-  process.exit(1);
-}
-const db = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+const { online, url, secretKey, wantSchool } = await target();
+const db = createClient(url, secretKey, { auth: { persistSession: false } });
 
 const daysAgo = (d) => new Date(Date.now() - d * 86400000).toISOString();
 const inDays = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
@@ -215,5 +212,9 @@ async function fill(subdomain, site) {
 }
 
 await fill("samdeb", SAMDEB);
-await fill("echelon", ECHELON);
-console.log("\nOpen e.g. http://samdeb.localhost:3002 (pages refresh within a minute).\n");
+if (wantSchool("echelon")) await fill("echelon", ECHELON);
+console.log(
+  online
+    ? "\nOpen https://samdeb-wardwise.vercel.app (pages refresh within a minute).\n"
+    : "\nOpen e.g. http://samdeb.localhost:3002 (pages refresh within a minute).\n",
+);

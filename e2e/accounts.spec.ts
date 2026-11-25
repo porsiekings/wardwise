@@ -27,7 +27,10 @@ async function addTeacher(page: Page, name: string, login: string) {
 test.describe("signing in", () => {
   test("the sign-in page wears the school's colours; a wrong password gets one plain message", async ({ page }) => {
     await page.goto(at(schoolHost("north"), "/sign-in"));
-    await expect(page.getByRole("button", { name: "Sign in" })).toHaveCSS("background-color", "rgb(6, 95, 70)");
+    // The school's colour fills the header; the main button is Wardwise gold (look D, 25 November 2026).
+    const brand = await page.locator(".app-shell").evaluate((e) => getComputedStyle(e).getPropertyValue("--color-brand").trim().toLowerCase());
+    expect(brand).toBe("#065f46");
+    await expect(page.getByRole("button", { name: "Sign in" })).toHaveCSS("background-color", "rgb(245, 183, 0)");
     await expect(page.getByText("Sign in to North on Wardwise.")).toBeVisible();
     await page.getByLabel("Email or phone number").fill(person("north", "teacher").login);
     await page.getByLabel("Password").fill("wrong-password-1");

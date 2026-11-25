@@ -16,6 +16,8 @@ export type Me = {
   school_short_name: string;
   /** Two-step verification (Stage 10): "not_needed", "setup", "verify" or "done". */
   two_step: "not_needed" | "setup" | "verify" | "done";
+  /** Their own staff photo in private storage (Stage 10c-3), or null. */
+  photo_path: string | null;
 };
 
 export async function schoolOrNotFound(subdomain: string) {

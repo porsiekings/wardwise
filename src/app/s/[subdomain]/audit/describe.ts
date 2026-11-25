@@ -66,6 +66,13 @@ export function describe(e: Entry): string {
       return `${who} switched off ${them}'s account`;
     case "account_enabled":
       return `${who} switched ${them}'s account back on`;
+    // Stage 10c-3: staff photos.
+    case "staff_photo_added":
+      return e.actor_name && e.actor_name === e.target_name ? `${who} added their photo` : `${who} added ${them}'s photo`;
+    case "staff_photo_changed":
+      return e.actor_name && e.actor_name === e.target_name ? `${who} changed their photo` : `${who} changed ${them}'s photo`;
+    case "staff_photo_removed":
+      return e.actor_name && e.actor_name === e.target_name ? `${who} removed their photo` : `${who} removed ${them}'s photo`;
     case "temporary_password_set":
       return `${who} made a temporary password for ${them}`;
     case "proprietor_set":

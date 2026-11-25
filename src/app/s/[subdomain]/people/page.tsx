@@ -8,6 +8,7 @@ import { cardClass, primaryButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
 import { isPeopleManager, manageableRoles, roleLabel, type Role } from "@/lib/roles";
 import { initials } from "@/lib/students";
+import { signStaffPhotos } from "@/lib/supabase/admin";
 import { requireMember, schoolOrNotFound } from "../member";
 import { heroButtonClass, SchoolShell } from "../school-shell";
 import { byRoleThenName, PERSON_COLUMNS, type Person } from "./people-data";
@@ -45,6 +46,8 @@ async function People({ params }: { params: Promise<{ subdomain: string }> }) {
   const { data, error } = await supabase.from("school_member").select(PERSON_COLUMNS);
   const people = ((data as Person[] | null) ?? []).sort(byRoleThenName);
   const canManage = new Set(manageableRoles(me.role));
+  // Short-lived links to the staff photos the access rules just returned (this school only).
+  const photos = await signStaffPhotos(people.map((p) => p.photo_path ?? ""));
 
   return (
     <SchoolShell
@@ -91,9 +94,14 @@ async function People({ params }: { params: Promise<{ subdomain: string }> }) {
                     key={p.user_id}
                     href={canManage.has(p.role) && p.user_id !== me.user_id ? `/people/${p.user_id}` : undefined}
                     lead={
-                      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-[14px] ${toneClass(g.tone)}`} aria-hidden>
-                        {initials(p.full_name)}
-                      </span>
+                      p.photo_path && photos[p.photo_path] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={photos[p.photo_path]} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-[14px] object-cover" />
+                      ) : (
+                        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-[14px] ${toneClass(g.tone)}`} aria-hidden>
+                          {initials(p.full_name)}
+                        </span>
+                      )
                     }
                     title={
                       <>

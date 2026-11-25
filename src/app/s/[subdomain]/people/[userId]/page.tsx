@@ -9,12 +9,17 @@ import { requireMember, schoolOrNotFound } from "../../member";
 import { SchoolShell } from "../../school-shell";
 import { PERSON_COLUMNS, type Person } from "../people-data";
 import { PersonControls } from "./person-controls";
+import { signStaffPhotos } from "@/lib/supabase/admin";
+import { removePersonPhoto, setPersonPhoto } from "../../your-photo/actions";
+import { PhotoPicker } from "../../your-photo/photo-picker";
 
 const savedMessages: Record<string, string> = {
   role: "Their role is changed.",
   disabled: "Their account is switched off. They can no longer sign in or see anything.",
   active: "Their account is switched back on.",
   two_step: "Their two-step sign-in is reset. They'll set it up again next time they sign in.",
+  photo: "Their photo is saved.",
+  photo_removed: "Their photo is removed.",
 };
 
 export default function PersonPage(props: PageProps<"/s/[subdomain]/people/[userId]">) {
@@ -57,6 +62,9 @@ async function PersonDetails({
   const saved = typeof query.saved === "string" ? savedMessages[query.saved] : undefined;
   // Stage 10: proprietors and school admins sign in in two steps.
   const usesTwoStep = person.role === "proprietor" || person.role === "school_admin";
+  const staff = !isFamilyRole(person.role);
+  const links = person.photo_path ? await signStaffPhotos([person.photo_path]) : {};
+  const photoUrl = person.photo_path ? (links[person.photo_path] ?? null) : null;
   const { data: twoStepOn } = usesTwoStep
     ? await supabase.rpc("people_two_step_status", { p_user_id: person.user_id })
     : { data: false };
@@ -64,6 +72,22 @@ async function PersonDetails({
   return (
     <SchoolShell school={school} me={me} current="people" title={`${person.full_name}`} back={{ href: "/people", label: "Back to people" }}>
       {saved && <Toast message={saved} />}
+      {staff && (canManage || photoUrl) && (
+        <section aria-label="Photo" className={`${cardClass} mb-4 p-6`}>
+          {canManage ? (
+            <PhotoPicker
+              name={person.full_name}
+              currentUrl={photoUrl}
+              save={setPersonPhoto.bind(null, person.user_id)}
+              remove={removePersonPhoto.bind(null, person.user_id)}
+              camera="environment"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoUrl!} alt={`${person.full_name}'s photo`} width={160} height={160} className="mx-auto h-40 w-40 rounded-full object-cover" />
+          )}
+        </section>
+      )}
       <dl className={`${cardClass} grid gap-3 sm:grid-cols-2`}>
         <div>
           <dt className="text-caption text-ink-muted">Role</dt>

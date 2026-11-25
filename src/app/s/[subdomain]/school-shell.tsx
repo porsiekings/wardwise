@@ -19,7 +19,7 @@ import {
   StudentsIcon,
   WebsiteIcon } from "@/components/icons";
 import { pressClass } from "@/components/ui";
-import { bricolage } from "@/lib/brand-fonts";
+import { bricolage } from "@/lib/app-fonts";
 import { isFamilyRole, isPeopleManager, roleLabel } from "@/lib/roles";
 import type { PublicSchool } from "@/lib/schools";
 import { initials } from "@/lib/students";

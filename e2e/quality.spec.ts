@@ -4,6 +4,7 @@
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { textOnColourProblems } from "./contrast";
 import { at, CONSOLE, person, ROOT, schoolHost, signInAsOwner, signInAtSchool, testParent } from "./helpers";
 
 const SIZES = [
@@ -207,6 +208,9 @@ async function layoutProblems(page: Page) {
         const a = items[i], b = items[j];
         if (a.contains(b) || b.contains(a)) continue;
         if (inBar(a) !== inBar(b)) continue;
+        // Cards stacked like a wallet (a parent's children, look D) overlap on purpose: each one's
+        // top strip, with the name and today's status, stays in view.
+        if (a.parentElement === b.parentElement && a.parentElement?.hasAttribute("data-stack")) continue;
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
         const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
@@ -260,6 +264,8 @@ for (const screen of SCREENS) {
           const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude("nextjs-portal").analyze();
           const found = axe.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
           expect(found, `WCAG at ${size.name}`).toEqual([]);
+          // Signed-in pages: text on the coloured header and cards, measured on the real pixels.
+          if (screen.as) expect(await textOnColourProblems(page, axe), `text on colour at ${size.name}`).toEqual([]);
         }
         const wantShots = process.env.SCREENSHOTS || process.env.npm_lifecycle_event === "screenshots";
         if (wantShots && SCREENSHOT_SIZES.has(size.name)) {

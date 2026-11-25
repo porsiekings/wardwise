@@ -48,9 +48,19 @@
   --color-purple-tint: #f1ebfd;
   --color-purple-ink: #5b21b6;
 
-  /* Soft depth for panels, and a stronger lift for things that float (sheets, the tab bar). */
-  --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.05), 0 10px 28px -12px rgb(16 24 40 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(16 24 40 / 0.06), 0 18px 40px -14px rgb(16 24 40 / 0.26);
+  /* Soft deep depth for panels, and a stronger lift for things that float (look D, 25 November 2026). */
+  --shadow-panel: 0 1px 2px rgb(19 32 47 / 0.06), 0 12px 28px -14px rgb(19 32 47 / 0.2), 0 40px 80px -48px rgb(19 32 47 / 0.4);
+  --shadow-lift: 0 2px 4px rgb(19 32 47 / 0.08), 0 20px 44px -16px rgb(19 32 47 / 0.34);
+
+  /* Look D: the stone room behind the signed-in pages, the gold main button, and soft tile fills. */
+  --color-canvas: #f4f3f0;
+  --color-cta: #f5b700;
+  --color-cta-hover: #ffc533;
+  --color-fill-gold: #ffe7a1;
+  --color-fill-blue: #dce6fb;
+  --color-fill-green: #cdeedc;
+  --color-fill-red: #fbdadb;
+  --color-fill-purple: #e9ddfc;
 
   /* Type scale: nothing below 14px. */
   --text-gate-state: 30px;
@@ -108,7 +118,8 @@
  * so the utilities must look them up where they are used.
  */
 @theme inline {
-  --font-display: var(--font-unbounded), var(--font-atkinson), system-ui, sans-serif;
+  /* Signed-in pages use Bricolage Grotesque (look D); the public website keeps Unbounded. */
+  --font-display: var(--font-app-display, var(--font-unbounded)), var(--font-atkinson), system-ui, sans-serif;
   --font-hand: var(--font-caveat), cursive;
 }
 
@@ -156,6 +167,11 @@ input[type="time"]:focus-within {
   }
 }
 
+/* The signed-in pages sit in a calm stone room (look D). */
+.app-shell {
+  background: var(--color-canvas);
+}
+
 /* The signed-in app's coloured header: the school's own colour, deepened towards the bottom. */
 .app-hero {
   background:
@@ -168,13 +184,54 @@ input[type="time"]:focus-within {
       color-mix(in srgb, var(--color-brand) 70%, black)
     );
 }
-/* A thin house-colour stripe along its bottom edge. */
-.app-hero::after {
+/* Look D: the block is rounded at the bottom, and a gold circle and a blue tile peek in at the top
+   right. They sit above the title line only (the title starts below them), so no text is ever on them. */
+.app-hero {
+  border-radius: 0 0 32px 32px;
+}
+@media (min-width: 1024px) {
+  .app-hero {
+    border-radius: 0 0 40px 40px;
+  }
+  .app-hero.app-hero-d {
+    margin-right: 16px;
+  }
+}
+.app-hero-d::before,
+.app-hero-d::after {
   content: "";
   position: absolute;
-  inset: auto 0 0 0;
-  height: 5px;
-  background: linear-gradient(90deg, var(--color-brand) 0 25%, #f2a516 25% 50%, #1e4fb8 50% 75%, #b42318 75%);
+  pointer-events: none;
+}
+.app-hero-d::before {
+  right: -56px;
+  top: -84px;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.35);
+}
+.app-hero-d::after {
+  right: 92px;
+  top: -14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--color-house-blue);
+  transform: rotate(14deg);
+  box-shadow: 0 14px 26px -10px rgb(0 0 0 / 0.45);
+}
+
+/* A heading that opens the page sits on the coloured header (the panels overlap it), so it is white,
+   with a white focus ring. Found on the office home in look D, 25 November 2026. */
+#content > .section-title:first-child,
+#content > [role="status"]:first-child + .section-title {
+  color: var(--color-on-brand);
+}
+#content > .section-title:first-child :focus-visible,
+#content > [role="status"]:first-child + .section-title :focus-visible {
+  outline-color: var(--color-on-brand);
 }
 
 /* Sheets slide up from the bottom on phones and float in the middle on wider screens. */

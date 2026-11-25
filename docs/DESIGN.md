@@ -64,7 +64,18 @@ Font: **Atkinson Hyperlegible**, falling back to Roboto, then system-ui. Self-ho
 
 Spacing: 4, 8, 12, 16, 24, 32px. Radius: 6, 12, 20px, and round. Tap sizes: 48px minimum, 64px at the gate. Gate photo: 120px.
 
-## Signed-in pages: the "App" style (Option E, DECISIONS 28 October 2026)
+## Signed-in pages: look D, "Bold calm" (DECISIONS 25 November 2026)
+
+Look D keeps Option E's structure, described below, and changes its finish:
+- **Room:** a stone background `#F4F3F0` (`canvas`). Panels are white, radius 28px, with soft deep shadows (`shadow-panel`), no outlines.
+- **Header block:** the school colour, rounded at the bottom (32px, 40px on laptops). A gold circle and a blue tile peek in at the top right, decoration only, never behind text. Panels overlap its lower edge. Header buttons are solid white, so they stay readable over the decoration.
+- **Type:** headings and numbers in **Bricolage Grotesque** 800 (`font-display`, self-hosted). Body text stays Atkinson Hyperlegible, 17px.
+- **Main button:** gold `#F5B700` with ink text (9:1). The "+" in the bottom bar is gold too. Gate result colours are separate and unchanged.
+- **Number tiles:** soft colour fills (gold `#FFE7A1`, blue `#DCE6FB`, green `#CDEEDC`, red `#FBDADB`) with ink numbers.
+- **Children's cards (parent home):** deep colour cards (school colour, gold `#7A4B00`, blue `#1E4FB8`) with white text. On phones they stack like a wallet, with a button to fan them out; from tablet width they sit side by side.
+- **Readable on colour:** any text on the header block or a coloured card is checked at 4.5:1 by an automated pixel test (`e2e/contrast-on-colour`).
+
+## Signed-in pages: the "App" structure (Option E, DECISIONS 28 October 2026)
 
 - **Frame:** a brand-colour header (soft gradient, 5px house-colour stripe) holds the page title and its main buttons. White panels overlap it from below (radius 24px, `shadow-panel`).
 - **Navigation:**

@@ -22,8 +22,8 @@ const button =
   `inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[16px] px-5 text-body font-bold ${pressClass} ` +
   "disabled:opacity-60";
 
-/** The main action, in the school's colour (white text on it is checked at 4.5:1 when a school is added). */
-export const primaryButtonClass = `${button} bg-brand text-on-brand shadow-[0_10px_24px_-12px_color-mix(in_srgb,var(--color-brand)_90%,transparent)] hover:brightness-110`;
+/** The main action: gold with ink text, 9:1 (look D, 25 November 2026). */
+export const primaryButtonClass = `${button} bg-cta text-ink shadow-[0_10px_22px_-10px_rgb(245_183_0/0.9)] hover:bg-cta-hover`;
 
 /** A quiet action on a soft grey fill. */
 export const secondaryButtonClass = `${button} bg-surface-sunk text-ink hover:bg-line`;
@@ -36,7 +36,7 @@ export const textButtonClass =
   "inline-flex min-h-12 items-center rounded-[12px] px-3 text-body font-bold text-brand hover:bg-surface-sunk";
 
 /** A soft white panel. */
-export const cardClass = "rounded-[24px] bg-surface p-5 shadow-panel";
+export const cardClass = "rounded-[28px] bg-surface p-5 shadow-panel";
 
 /** A panel you can tap. */
 export const cardLinkClass = `${cardClass} block transition-[transform,box-shadow] duration-150 hover:shadow-lift active:scale-[0.98] motion-reduce:active:scale-100`;

@@ -16,6 +16,16 @@ const TONE: Record<Tone, string> = {
 };
 export const toneClass = (t: Tone) => TONE[t];
 
+/** Look D: soft colour fills for number tiles (ink text on each is at least 9:1). */
+const FILL: Record<Tone, string> = {
+  brand: "bg-fill-green",
+  gold: "bg-fill-gold",
+  blue: "bg-fill-blue",
+  red: "bg-fill-red",
+  purple: "bg-fill-purple",
+  grey: "bg-surface",
+};
+
 /** An icon in a soft colour square. */
 export function IconTile({ tone, children, size = "md" }: { tone: Tone; children: React.ReactNode; size?: "md" | "lg" }) {
   const box = size === "lg" ? "h-12 w-12 rounded-[16px]" : "h-11 w-11 rounded-[14px]";
@@ -24,12 +34,13 @@ export function IconTile({ tone, children, size = "md" }: { tone: Tone; children
 
 /**
  * A section heading above a group of panels or rows, with an optional link on the right.
- * `onHero`: the page's first heading, which sits on the school-colour header, in white.
+ * A page's first heading sits on the school-colour header, so it turns white by itself (globals.css).
+ * `onHero`: force that, for a heading that isn't the first thing on the page.
  */
 export function SectionTitle({ children, action, onHero = false }: { children: React.ReactNode; action?: React.ReactNode; onHero?: boolean }) {
   return (
-    <div className={`mb-2.5 mt-7 flex min-h-11 items-center justify-between gap-3 px-1 ${onHero ? "on-brand text-on-brand" : ""}`}>
-      <h2 className="text-[19px] font-bold leading-tight">{children}</h2>
+    <div className={`section-title mb-2.5 mt-7 flex min-h-11 items-center justify-between gap-3 px-1 ${onHero ? "on-brand text-on-brand" : ""}`}>
+      <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.01em]">{children}</h2>
       {action}
     </div>
   );
@@ -99,12 +110,12 @@ export function MiniStat({
 }) {
   const body = (
     <>
-      <IconTile tone={tone}>{icon}</IconTile>
-      <b className="mt-3 block font-display text-[24px] leading-none sm:text-[28px]">{value}</b>
-      <span className="mt-1.5 block text-caption leading-snug text-ink-muted">{label}</span>
+      <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-white/70 text-ink">{icon}</span>
+      <b className="mt-3 block font-display text-[30px] font-extrabold leading-none sm:text-[34px]">{value}</b>
+      <span className="mt-1.5 block text-caption font-bold leading-snug text-ink">{label}</span>
     </>
   );
-  const box = "block rounded-[20px] bg-surface p-4 shadow-panel";
+  const box = `block rounded-[24px] p-4 shadow-panel ${FILL[tone]}`;
   return href ? (
     <Link href={href} className={`${box} ${pressClass} hover:shadow-lift`}>
       {body}
@@ -133,7 +144,7 @@ export function BigStat({
     <div className={`${cardClass} grid grid-cols-[1fr_auto] items-center gap-3`}>
       <div className="min-w-0">
         <p className="text-caption font-bold text-ink-muted">{label}</p>
-        <p className="mt-1.5 font-display text-[44px] leading-none tracking-tight sm:text-[52px]">{value}</p>
+        <p className="mt-1.5 font-display text-[48px] font-extrabold leading-none tracking-[-0.02em] sm:text-[56px]">{value}</p>
         <p className="mt-3 inline-flex rounded-full bg-brand-tint px-3 py-1 text-caption font-bold text-brand">{note}</p>
       </div>
       <div
@@ -144,7 +155,7 @@ export function BigStat({
       >
         <span className="grid h-[70px] w-[70px] place-items-center rounded-full bg-surface text-center leading-none">
           <span>
-            <b className="block font-display text-[17px]">{pct}%</b>
+            <b className="block font-display text-[18px] font-extrabold">{pct}%</b>
             <span className="mt-0.5 block text-[12px] font-bold text-ink-muted">{shareLabel}</span>
           </span>
         </span>
@@ -158,7 +169,7 @@ export function QuickAction({ href, label, tone, icon }: { href: string; label: 
   return (
     <Link
       href={href}
-      className={`grid w-[108px] shrink-0 snap-start justify-items-center gap-2 rounded-[20px] bg-surface px-2 py-4 text-center text-caption font-bold shadow-panel ${pressClass} hover:shadow-lift`}
+      className={`grid w-[108px] shrink-0 snap-start justify-items-center gap-2 rounded-[24px] bg-surface px-2 py-4 text-center text-caption font-bold shadow-panel ${pressClass} hover:shadow-lift`}
     >
       <IconTile tone={tone} size="lg">
         {icon}

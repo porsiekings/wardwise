@@ -19,7 +19,7 @@ import {
   StudentsIcon,
   WebsiteIcon } from "@/components/icons";
 import { pressClass } from "@/components/ui";
-import { unbounded } from "@/lib/brand-fonts";
+import { bricolage } from "@/lib/brand-fonts";
 import { isFamilyRole, isPeopleManager, roleLabel } from "@/lib/roles";
 import type { PublicSchool } from "@/lib/schools";
 import { initials } from "@/lib/students";
@@ -95,7 +95,8 @@ export function SchoolMark({ school }: { school: PublicSchool }) {
   );
 }
 
-export const heroButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-white/15 px-3.5 font-bold text-white backdrop-blur hover:bg-white/25 ${pressClass}`;
+// Solid white, so header buttons stay readable over the gold circle (look D).
+export const heroButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-white px-3.5 font-bold text-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.5)] hover:bg-[#eef1f4] ${pressClass}`;
 
 /** The signed-in person in the side menu: a link to their photo for staff, plain for families. */
 function Who({ href, children }: { href?: string; children: React.ReactNode }) {
@@ -172,7 +173,7 @@ export function SchoolShell({
   );
 
   return (
-    <div style={brand} className={`app-shell ${unbounded.variable} flex flex-1 flex-col`}>
+    <div style={brand} className={`app-shell ${bricolage.variable} flex flex-1 flex-col`}>
       <a
         href="#content"
         className="sr-only z-[70] bg-white font-bold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-3"
@@ -182,7 +183,7 @@ export function SchoolShell({
       <div className={me ? "flex flex-1 flex-col lg:grid lg:grid-cols-[264px_minmax(0,1fr)]" : "flex flex-1 flex-col"}>
         {/* Laptops: the side menu. */}
         {me && (
-          <aside className="hidden border-r border-line bg-surface lg:block">
+          <aside className="hidden lg:block">
             <div className="sticky top-0 flex h-dvh flex-col gap-1 overflow-y-auto px-3.5 py-5">
               <div className="flex items-center gap-3 px-2 pb-5">
                 <SchoolMark school={school} />
@@ -198,7 +199,7 @@ export function SchoolShell({
                         className={`flex min-h-12 items-center gap-3.5 rounded-[14px] px-3.5 font-bold ${pressClass} ${
                           current === key
                             ? "bg-brand text-on-brand shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--color-brand)_90%,transparent)]"
-                            : "text-ink-muted hover:bg-surface-sunk hover:text-ink"
+                            : "text-ink-muted hover:bg-white hover:text-ink"
                         }`}
                       >
                         <Icon />
@@ -208,7 +209,7 @@ export function SchoolShell({
                   ))}
                 </ul>
               </nav>
-              <div className="mt-auto flex items-center gap-3 border-t border-line px-2 pt-4">
+              <div className="mt-auto flex items-center gap-3 border-t border-line/70 px-2 pt-4">
                 <Who href={isFamilyRole(me.role) || beforeCode ? undefined : "/your-photo"}>
                   {me.photo_path ? (
                     // The person's own private photo, fetched after the page (see your-photo/image).
@@ -243,9 +244,10 @@ export function SchoolShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* The coloured header with the page title. */}
-          <header className="app-hero on-brand relative overflow-hidden px-4 pb-24 pt-[calc(16px+env(safe-area-inset-top))] text-on-brand sm:px-6 lg:px-10 lg:pt-7">
-            <div className={`mx-auto w-full ${width}`}>
-              <div className="flex min-h-12 items-center gap-3">
+          <header className="app-hero app-hero-d on-brand relative overflow-hidden px-4 pb-24 pt-[calc(16px+env(safe-area-inset-top))] text-on-brand sm:px-6 lg:px-10 lg:pt-7">
+            <div className={`relative z-10 mx-auto w-full ${width}`}>
+              {/* Wraps on narrow phones, so header buttons never cover the school's name. */}
+              <div className="flex min-h-12 flex-wrap items-center gap-3">
                 {back ? (
                   <Link href={back.href} aria-label={back.label} className={`${heroButtonClass} w-12 px-0 lg:hidden`}>
                     <ChevronIcon className="h-6 w-6 rotate-180" />
@@ -255,7 +257,7 @@ export function SchoolShell({
                     <SchoolMark school={school} />
                   </span>
                 )}
-                <p className={`min-w-0 flex-1 font-bold leading-tight ${me ? "lg:hidden" : ""}`}>{school.name}</p>
+                <p className={`min-w-0 max-w-[65%] flex-1 basis-32 font-bold leading-tight ${me ? "lg:hidden" : ""}`}>{school.name}</p>
                 {back && (
                   <Link href={back.href} className={`${heroButtonClass} hidden lg:inline-flex`}>
                     <ChevronIcon className="h-5 w-5 rotate-180" />
@@ -268,8 +270,8 @@ export function SchoolShell({
                   <ActionButton action={signOut} label="Sign out" pendingLabel="Signing out…" className={`${heroButtonClass} lg:hidden`} />
                 )}
               </div>
-              <h1 className="mt-5 text-[28px] font-bold leading-[1.1] tracking-tight [overflow-wrap:anywhere] sm:text-[34px]">{title}</h1>
-              {subtitle && <div className="mt-1.5 text-body text-white/90">{subtitle}</div>}
+              <h1 className="mt-5 font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere] [text-wrap:balance] sm:text-[40px] lg:text-[46px]">{title}</h1>
+              {subtitle && <div className="mt-2 text-body font-bold text-white/90">{subtitle}</div>}
               {hero && <div className="mt-4">{hero}</div>}
             </div>
           </header>
@@ -299,7 +301,7 @@ export function SchoolShell({
                 <Link
                   href="/students/new"
                   aria-label="Add a student"
-                  className={`mx-auto -mt-5 grid h-14 w-14 place-items-center rounded-[20px] bg-brand text-on-brand shadow-[0_10px_22px_-8px_color-mix(in_srgb,var(--color-brand)_90%,transparent)] ${pressClass}`}
+                  className={`mx-auto -mt-5 grid h-14 w-14 place-items-center rounded-full bg-cta text-ink shadow-[0_10px_20px_-8px_rgb(245_183_0/0.9)] ${pressClass}`}
                 >
                   <PlusIcon className="h-7 w-7" />
                 </Link>

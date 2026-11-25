@@ -289,6 +289,21 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **25 November 2026, step 5: the signed-in pages get look D, "Bold calm" (owner chose it from four previews):**
+    - **Previews:** A "Lit layers", B "Bold blocks", C "Calm premium". The owner asked for a mix of B and C, which became D. The owner chose D.
+    - **From B:** a bold school-colour block at the top with a gold circle and a blue tile, big Bricolage Grotesque headings and numbers, a gold main button and "+", and coloured number tiles.
+    - **From C:** a bright, calm stone background, generous space, and soft deep shadows instead of outlines. On phones, the children's cards stack like bank cards in a wallet ("Show all three"); on laptops they sit side by side.
+    - **Replaces Option E's look**; its structure stays (side menu on laptops, bottom bar on phones, rows, tabs, sheets, toasts). The gate result states are unchanged.
+    - **Parent's photo, banner and children's photos (owner, same day):** the parent home leaves room for the parent's own photo, a banner picture behind the greeting, and a photo on each child's card. Uploading comes in step 9. Until then, initials and the school colour show.
+    - **The children's records stay the school's:** the school adds students and links parents (Stage 4). Parents can't add or change a child's record.
+  - **25 November 2026, the parent area comes before the Samdeb demo (owner):**
+    - After trying push alerts online (they work on the owner's Android phone), the owner found the parent's home too bare and asked for the parent area **before the demo**, not in Phase 2 as the PRD planned.
+    - **Three parts:**
+      - **Messages:** parents message their child's teachers and the proprietor directly, and get replies (PRD 6.17, brought forward).
+      - **Grades:** a parent taps a child to see that child's scores and results. This needs the school's subjects, terms and score entry by teachers first.
+      - **Children's photos by parents (new, not in the PRD):** a parent can add their child's photo. *Assumed for NDPA: the school approves each photo before it shows, only the child's own parents and the school's staff see it, every view is logged, and the demo uses invented pictures only.*
+    - **Fixes from the owner's screenshots, in step 5:** the Gate alerts card moves to the top of the parent's home, and "Your children" becomes readable on the green band.
+    - **New order:** (5) redesign of the signed-in pages; (6) staff profiles (teachers' classes and subjects, which messages and grades rely on); **(7) parent messages; (8) grades; (9) children's photos by parents**, all in the new design; (10) demo rehearsal. Each is planned and approved one at a time.
   - **25 November 2026, staff profiles added to the plan (owner):**
     - Each staff member gets a **profile**: photo, the classes they look after (class teacher, already recorded) and **the subjects they teach**, as many as needed, for example "Mathematics: JSS 1A, JSS 1B". No class or subject: that line is not shown.
     - **The proprietor or an admin assigns classes and subjects**; teachers cannot give themselves subjects. The school keeps its own subject list.

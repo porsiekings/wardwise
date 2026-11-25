@@ -339,7 +339,8 @@ export function GateScreen({
   );
 }
 
-const heroButton = `inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-white/15 px-3.5 font-bold text-white backdrop-blur hover:bg-white/25 ${pressClass}`;
+// Solid white like the rest of the app (look D), readable on every part of the header.
+const heroButton = `inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-white px-3.5 font-bold text-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.5)] hover:bg-[#eef1f4] ${pressClass}`;
 
 // ---------- Ready to scan ----------
 

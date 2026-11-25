@@ -10,9 +10,10 @@ export type Person = {
   status: "active" | "disabled";
   must_change_password: boolean;
   created_at: string;
+  photo_path: string | null;
 };
 
-export const PERSON_COLUMNS = "user_id, full_name, email, phone, role, status, must_change_password, created_at";
+export const PERSON_COLUMNS = "user_id, full_name, email, phone, role, status, must_change_password, created_at, photo_path";
 
 /** Proprietor first, then admins, then everyone else; alphabetical within each. */
 const order: Record<Role, number> = {

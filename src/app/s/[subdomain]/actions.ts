@@ -146,6 +146,11 @@ export async function changePassword(subdomain: string, _prev: FormState, form: 
     return { error: "Your password could not be changed. Please try again." };
   }
   await supabase.rpc("member_password_changed");
+  // Staff choosing their first password go on to add their photo (Stage 10c-3); they can skip.
+  const first = me[0] as { must_change_password: boolean; role: Role; photo_path: string | null };
+  if (first.must_change_password && !first.photo_path && !["parent", "student"].includes(first.role)) {
+    return { goTo: "/your-photo?first=1" };
+  }
   return { goTo: "/home?password=changed" };
 }
 

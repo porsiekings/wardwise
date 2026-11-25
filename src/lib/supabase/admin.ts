@@ -49,9 +49,18 @@ export async function setSignInBlocked(userId: string, blocked: boolean) {
  * paths the person was already allowed to see by the database's access rules.
  */
 export async function signStudentPhotos(paths: string[]): Promise<Record<string, string>> {
+  return signPhotos("student-photos", paths);
+}
+
+/** The same for staff photos (Stage 10c-3): only paths the database already showed this person. */
+export async function signStaffPhotos(paths: string[]): Promise<Record<string, string>> {
+  return signPhotos("staff-photos", paths);
+}
+
+async function signPhotos(bucket: string, paths: string[]): Promise<Record<string, string>> {
   const unique = [...new Set(paths.filter(Boolean))];
   if (!unique.length) return {};
-  const { data } = await adminClient().storage.from("student-photos").createSignedUrls(unique, 600);
+  const { data } = await adminClient().storage.from(bucket).createSignedUrls(unique, 600);
   const links: Record<string, string> = {};
   for (const d of data ?? []) if (d.path && d.signedUrl) links[d.path] = d.signedUrl;
   return links;

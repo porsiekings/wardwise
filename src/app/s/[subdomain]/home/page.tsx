@@ -42,6 +42,7 @@ import { lagosToday } from "../reports/report-query";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
 import { requireMember, schoolOrNotFound, type Me } from "../member";
+import { PhotoReminder } from "../your-photo/reminder";
 import { SchoolShell } from "../school-shell";
 
 // Each role's home (Option E, 28 October 2026).
@@ -97,8 +98,11 @@ async function Home({
       wide={manager}
       title={greeting(firstName(me))}
       subtitle={todayInLagos()}
+      hero={!me.photo_path && (manager || me.role === "teacher") ? <PhotoReminder /> : undefined}
     >
       {query.password === "changed" && <Toast message="Your new password is saved." />}
+      {query.photo === "added" && <Toast message="Your photo is saved. Welcome to Wardwise." />}
+      {query.photo === "saved" && <Toast message="Your photo is saved." />}
       {manager ? (
         <ManagerHome supabase={supabase} />
       ) : me.role === "teacher" ? (

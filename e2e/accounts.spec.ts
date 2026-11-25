@@ -6,6 +6,12 @@ import { totp } from "./totp";
 const WRONG = "That email, phone number or password is wrong. Try again.";
 const unique = () => Date.now().toString(36) + Math.floor(Math.random() * 1000);
 
+/** A made-up 300px "photo" (soft colours, no real person: CLAUDE.md rule 6). */
+async function testPhoto() {
+  const sharp = (await import("sharp")).default;
+  return sharp({ create: { width: 300, height: 300, channels: 3, background: { r: 40, g: 120, b: 90 } } }).png().toBuffer();
+}
+
 /** Adds a teacher as the given admin and returns the temporary password shown. */
 async function addTeacher(page: Page, name: string, login: string) {
   await page.goto(at(schoolHost("north"), "/people/new"));
@@ -87,13 +93,28 @@ test.describe("managing people", () => {
     await theirs.getByLabel("New password").fill("lagosclass2026");
     await theirs.getByLabel("Type it again").fill("lagosclass2026");
     await theirs.getByRole("button", { name: "Save password" }).click();
-    await expect(theirs.getByText("Your new password is saved.")).toBeVisible();
+    // Stage 10c-3: staff go on to add their photo, and can skip.
+    await expect(theirs.getByRole("heading", { name: "Add your photo" })).toBeVisible();
+    await expect(theirs.getByText("Only the proprietor and admins at")).toBeVisible();
+    await theirs.getByRole("link", { name: "Skip for now" }).click();
     await expect(theirs.getByRole("heading", { level: 1 })).toContainText(name.split(" ")[0]);
+    // The home page reminds them, and the photo is saved from there.
+    await theirs.getByRole("link", { name: /Add your photo/ }).click();
+    await theirs.locator('input[type="file"]:not([capture])').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: await testPhoto() });
+    await expect(theirs.getByRole("img", { name: "Your new photo" })).toBeVisible();
+    await theirs.getByRole("button", { name: "Save photo" }).click();
+    await expect(theirs.getByText("Your photo is saved.")).toBeVisible();
+    await expect(theirs.getByRole("link", { name: /Add your photo/ })).toHaveCount(0);
     await theirs.close();
+
+    // The admin sees the photo in People.
+    await page.goto(at(schoolHost("north"), "/people"));
+    await expect(page.getByRole("link", { name: new RegExp(name) }).locator("img")).toBeVisible();
 
     await page.goto(at(schoolHost("north"), "/audit"));
     await expect(page.getByText(`Ade Admin added ${name} as Teacher`)).toBeVisible();
     await expect(page.getByText(`${name} chose a new password`)).toBeVisible();
+    await expect(page.getByText(`${name} added their photo`)).toBeVisible();
   });
 
   test("switching an account off works at once", async ({ page, browser }) => {
@@ -112,7 +133,11 @@ test.describe("managing people", () => {
     await theirs.getByLabel("New password").fill("leavingsoon2026");
     await theirs.getByLabel("Type it again").fill("leavingsoon2026");
     await theirs.getByRole("button", { name: "Save password" }).click();
-    await expect(theirs.getByRole("heading", { level: 1 })).toContainText(name.split(" ")[0]);
+    await expect(theirs.getByRole("heading", { name: "Add your photo" })).toBeVisible();
+    await theirs.getByRole("link", { name: "Skip for now" }).click();
+    await expect(theirs).toHaveURL(at(schoolHost("north"), "/home"));
+    // The first home page after sign-in loads slowly on the throttled phone profile.
+    await expect(theirs.getByRole("heading", { level: 1 })).toContainText(name.split(" ")[0], { timeout: 20_000 });
 
     // The admin switches them off.
     await page.getByRole("link", { name: "See their account" }).click();
@@ -217,6 +242,7 @@ test("the platform owner sets a new school's proprietor, who signs in at the sch
   await theirs.getByLabel("New password").fill("proprietor2026");
   await theirs.getByLabel("Type it again").fill("proprietor2026");
   await theirs.getByRole("button", { name: "Save password" }).click();
+  await theirs.getByRole("link", { name: "Skip for now" }).click();
   await expect(theirs.getByRole("heading", { level: 1 })).toContainText("Pat");
   await theirs.goto(at(`${sub}.localhost`, "/audit"));
   await expect(theirs.getByText("Wardwise platform owner made Pat Owner-Made the proprietor")).toBeVisible();

@@ -276,6 +276,11 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **Order:** (1) online addresses; (2) sample school data online; (3) staff photo at first sign-in; (4) push notifications; (5) redesign of the signed-in pages; (6) demo rehearsal. After Samdeb says yes: their photos and logo; hand over (clear Samdeb's sample data, create the real proprietor); wardwise.ng and a real email sender; the Stage 11 checklist.
   - **Claude's advice, noted by the owner:** buy wardwise.ng before the demo if possible, and start Samdeb's consent and the legal check now.
   - **Before real Samdeb people use it:** Samdeb's written consent, the London data legal check, a paid Supabase plan with daily backups, and the owner's written approval to contact real parents.
+  - **10c-3, staff photos (built 25 November 2026):**
+    - Right after choosing their first password, staff (proprietor, admins, teachers, gate officers) see **"Add your photo"**: take one with the front camera or choose from the gallery, see it, save. **Skip for now** goes home. Parents and students are not asked.
+    - Until they have a photo, the home page shows an "Add your photo" card. Their name in the laptop menu opens their photo page any time. Gate officers' home is the scanner, so they are asked at first sign-in only (or the admin adds it).
+    - The proprietor and admins see photos in People and can change (back camera) or remove the photo of anyone they manage.
+    - **Who sees a staff photo:** the person and their school's proprietor and admins only (*assumption, owner may change*). Private storage per school and per person; every change is in the audit log.
   - **10c-2, the sample Samdeb online (owner's answers the same day):**
     - **Only Samdeb goes online** as a sample school. Echelon, a future customer, stays on the laptop.
     - **The free stock photos may be used online** on Samdeb's sample website until Samdeb sends its own (this changes "laptop only" from 24 October 2026).

@@ -20,7 +20,7 @@ import {
   WebsiteIcon } from "@/components/icons";
 import { pressClass } from "@/components/ui";
 import { unbounded } from "@/lib/brand-fonts";
-import { isPeopleManager, roleLabel } from "@/lib/roles";
+import { isFamilyRole, isPeopleManager, roleLabel } from "@/lib/roles";
 import type { PublicSchool } from "@/lib/schools";
 import { initials } from "@/lib/students";
 import { photoUrl } from "@/lib/website";
@@ -96,6 +96,19 @@ export function SchoolMark({ school }: { school: PublicSchool }) {
 }
 
 export const heroButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-white/15 px-3.5 font-bold text-white backdrop-blur hover:bg-white/25 ${pressClass}`;
+
+/** The signed-in person in the side menu: a link to their photo for staff, plain for families. */
+function Who({ href, children }: { href?: string; children: React.ReactNode }) {
+  const className = "flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[14px]";
+  return href ? (
+    <Link href={href} className={`${className} hover:bg-surface-sunk ${pressClass}`}>
+      <span className="sr-only">Your photo: </span>
+      {children}
+    </Link>
+  ) : (
+    <span className={className}>{children}</span>
+  );
+}
 
 /**
  * The signed-in app's frame (Option E, 28 October 2026):
@@ -196,13 +209,27 @@ export function SchoolShell({
                 </ul>
               </nav>
               <div className="mt-auto flex items-center gap-3 border-t border-line px-2 pt-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-brand-tint font-display text-[14px] text-brand">
-                  {initials(me.full_name)}
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <b className="block truncate">{me.full_name}</b>
-                  <span className="text-caption text-ink-muted">{roleLabel[me.role]}</span>
-                </span>
+                <Who href={isFamilyRole(me.role) || beforeCode ? undefined : "/your-photo"}>
+                  {me.photo_path ? (
+                    // The person's own private photo, fetched after the page (see your-photo/image).
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/your-photo/image?v=${encodeURIComponent(me.photo_path.slice(-12))}`}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-[14px] object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-brand-tint font-display text-[14px] text-brand">
+                      {initials(me.full_name)}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <b className="block truncate">{me.full_name}</b>
+                    <span className="text-caption text-ink-muted">{roleLabel[me.role]}</span>
+                  </span>
+                </Who>
                 <ActionButton
                   action={signOut}
                   label="Sign out"

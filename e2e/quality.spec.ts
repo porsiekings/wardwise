@@ -37,6 +37,7 @@ const SCREENS: Screen[] = [
   { name: "school-forgot-password", host: NORTH, path: () => "/forgot-password" },
   { name: "school-change-password", host: NORTH, path: () => "/change-password", as: "teacher" },
   { name: "school-two-step-code", host: NORTH, path: () => "/two-step", as: "codeStep" },
+  { name: "school-your-photo", host: NORTH, path: () => "/your-photo?first=1", as: "teacher" },
   { name: "school-home-teacher", host: NORTH, path: () => "/home", as: "teacher" },
   { name: "school-home-admin", host: NORTH, path: () => "/home", as: "admin" },
   { name: "school-people", host: NORTH, path: () => "/people", as: "admin" },

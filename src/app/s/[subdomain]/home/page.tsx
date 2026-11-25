@@ -42,6 +42,7 @@ import { lagosToday } from "../reports/report-query";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
 import { requireMember, schoolOrNotFound, type Me } from "../member";
+import { PushCard } from "./push-card";
 import { PhotoReminder } from "../your-photo/reminder";
 import { SchoolShell } from "../school-shell";
 
@@ -502,14 +503,7 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
           </li>
         ))}
       </ul>
-      {parent && (
-        <div className={`${cardClass} mt-4 flex items-center gap-3.5`}>
-          <IconTile tone="gold">
-            <ShieldIcon />
-          </IconTile>
-          <p className="text-body">Soon you&apos;ll see here when each child arrives at school and when they leave.</p>
-        </div>
-      )}
+      {parent && <PushCard />}
     </>
   );
 }

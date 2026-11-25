@@ -7,7 +7,9 @@ export type MessageRow = {
   id: string;
   created_at: string;
   kind: string;
-  channel: "whatsapp" | "sms";
+  channel: "push" | "whatsapp" | "sms";
+  /** For an SMS sent instead of another message: what it stood in for. */
+  fallback_channel?: "push" | "whatsapp" | null;
   to_phone: string;
   body: string;
   status: "queued" | "sending" | "sent" | "delivered" | "failed" | "not_sent";
@@ -25,7 +27,9 @@ export const KIND_LABEL: Record<string, string> = {
   check_out: "Left school",
   check_out_early: "Left early",
   absence: "Absence alert",
+  test_alert: "Test alert",
 };
+export const CHANNEL_LABEL: Record<MessageRow["channel"], string> = { push: "Push", whatsapp: "WhatsApp", sms: "SMS" };
 export const STATUS: Record<MessageRow["status"], { label: string; tone: Tone }> = {
   queued: { label: "Waiting", tone: "gold" },
   sending: { label: "Sending", tone: "gold" },

@@ -19,6 +19,9 @@ jobs:
       SHOW_PRACTICE_CODES: "1"
       # Stage 10b: a made-up WhatsApp number, so the front page shows its button in the tests.
       WARDWISE_WHATSAPP: "2348000000000"
+      # Stage 10c-4: a public push key for tests only, so the parent's alerts card shows. Its private
+      # key was thrown away: the tests use pretend phones and never send a real push.
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BJksrx1zuvxB856bgjK6vHX_-3gA2MDUjhG8wVBgIXLXFdWKahNzmwwTVDty48e-BR2RUckAk7O598DxTt7wLNU"
     steps:
       - uses: actions/checkout@v7
 

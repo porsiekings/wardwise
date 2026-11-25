@@ -296,6 +296,8 @@ export default async function globalSetup() {
     p_phone: parentPhone,
   });
   if (linked) throw new Error(`Test parent login: ${linked.message}`);
+  // Stage 10c-4: each run starts with no phones that have alerts turned on.
+  must(await admin.from("push_device").delete().in("school_id", [northId, southId]), "old push phones");
   process.env.E2E_PARENT = JSON.stringify({
     name: "Setup Mother North",
     login: "0800 000 3001",

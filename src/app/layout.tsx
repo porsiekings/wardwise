@@ -13,6 +13,9 @@ const atkinson = Atkinson_Hyperlegible({
 export const metadata: Metadata = {
   title: "Wardwise",
   description: "Gate check-in and check-out with instant parent alerts.",
+  // iPhone uses this icon and name when a parent adds Wardwise to the home screen (needed for alerts there).
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Wardwise", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

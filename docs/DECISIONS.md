@@ -281,6 +281,20 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Until they have a photo, the home page shows an "Add your photo" card. Their name in the laptop menu opens their photo page any time. Gate officers' home is the scanner, so they are asked at first sign-in only (or the admin adds it).
     - The proprietor and admins see photos in People and can change (back camera) or remove the photo of anyone they manage.
     - **Who sees a staff photo:** the person and their school's proprietor and admins only (*assumption, owner may change*). Private storage per school and per person; every change is in the audit log.
+  - **10c-4, push alerts for parents (built 25 November 2026):**
+    - On their home page a parent taps **Turn on alerts** and allows notifications once; gate and absence alerts then arrive on that phone as notifications, free. **Send a test alert** and **Turn off** are there too. Up to 5 phones per parent.
+    - **Order:** a parent who turned alerts on gets a push; if no phone takes it, an SMS goes at once (no retries for push). Parents who haven't keep practice WhatsApp, then SMS. Consent and the parent's arrival and departure choices still apply.
+    - **iPhone:** Apple only allows alerts after Wardwise is added to the home screen; the card says how. Blocked phones get plain steps.
+    - **Still practice only (rule 5):** a real push is sent only to parents with practice numbers (0800 000 ...), so in the demo only the owner's own phone. Automated tests use pretend phones and never reach the internet.
+    - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
+    - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
+    - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **25 November 2026, staff profiles added to the plan (owner):**
+    - Each staff member gets a **profile**: photo, the classes they look after (class teacher, already recorded) and **the subjects they teach**, as many as needed, for example "Mathematics: JSS 1A, JSS 1B". No class or subject: that line is not shown.
+    - **The proprietor or an admin assigns classes and subjects**; teachers cannot give themselves subjects. The school keeps its own subject list.
+    - **Certificates and qualifications** (the staff records above) are part of the profile: proprietor and admins only, every view logged, deleted when staff leave.
+    - Later, academics (scores, report cards) will use these assignments, so a teacher works only with their own classes and subjects.
+    - **New order:** (4) push notifications; (5) redesign of the signed-in pages; **(6) staff profiles**, built in the new design; (7) demo rehearsal.
   - **10c-2, the sample Samdeb online (owner's answers the same day):**
     - **Only Samdeb goes online** as a sample school. Echelon, a future customer, stays on the laptop.
     - **The free stock photos may be used online** on Samdeb's sample website until Samdeb sends its own (this changes "laptop only" from 24 October 2026).

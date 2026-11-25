@@ -118,6 +118,11 @@ update public.school_member m set student_id = case m.school_id
     when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a003'::uuid
     else '00000000-0000-0000-0000-00000000b003'::uuid end
   where m.role = 'student' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Stage 10c-4: each school's parent has a phone with alerts turned on.
+insert into public.push_device (school_id, user_id, guardian_id, endpoint, p256dh, auth, label)
+  select m.school_id, m.user_id, m.guardian_id, 'https://push.practice.test/' || m.user_id, repeat('B', 87), repeat('a', 22), 'Fixture'
+  from public.school_member m
+  where m.role = 'parent' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 update public.class c set class_teacher_id = (
     select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');

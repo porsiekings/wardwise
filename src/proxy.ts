@@ -63,5 +63,5 @@ async function rewriteWithFreshSession(request: NextRequest, url: URL) {
 
 export const config = {
   // Skip Next.js's own files and the files every site shares.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|sw.js|icons/).*)"],
 };

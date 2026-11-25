@@ -11,7 +11,7 @@ import { formatPhone } from "@/lib/login-id";
 import { heroButtonClass, SchoolShell } from "../school-shell";
 import { requireRecordsManager } from "../students/records";
 import { sendWaitingNow } from "./actions";
-import { BudgetNote, KIND_LABEL, REASON, STATUS, type Budget, type MessageRow } from "./parts";
+import { BudgetNote, CHANNEL_LABEL, KIND_LABEL, REASON, STATUS, type Budget, type MessageRow } from "./parts";
 
 // Parent messages (Stage 7, PRD 6.6), in practice mode: the log with search (FR-6.8), and
 // "practice phones" showing exactly what each parent would receive. Nothing is really sent.
@@ -33,7 +33,6 @@ export default function MessagesPage(props: PageProps<"/s/[subdomain]/messages">
   );
 }
 
-const CHANNEL = { whatsapp: "WhatsApp", sms: "SMS" } as const;
 const FILTERS = [
   { value: "", label: "All" },
   { value: "delivered", label: "Delivered" },
@@ -99,8 +98,8 @@ async function Messages({
               </span>
             </div>
             <p className="mt-1 text-caption text-ink-muted">
-              To {m.guardian_name ?? "parent"} ({formatPhone(m.to_phone)}) · {CHANNEL[m.channel]}
-              {m.fallback_of ? " instead of WhatsApp" : ""} · {timeOf(m.created_at)}
+              To {m.guardian_name ?? "parent"} ({formatPhone(m.to_phone)}) · {CHANNEL_LABEL[m.channel] ?? m.channel}
+              {m.fallback_of ? ` instead of ${m.fallback_channel === "push" ? "push" : "WhatsApp"}` : ""} · {timeOf(m.created_at)}
               {m.attempts > 1 ? ` · ${m.attempts} tries` : ""}
             </p>
             <p className="mt-2 rounded-[14px] bg-surface-sunk px-3 py-2 text-body">{m.body}</p>
@@ -141,7 +140,7 @@ async function Messages({
                   <li key={m.id} className="max-w-[85%] rounded-[16px] rounded-tl-[4px] bg-white px-3 py-2 shadow-sm">
                     <p className="text-body [overflow-wrap:anywhere]">{m.body}</p>
                     <p className="mt-1 text-right text-caption text-ink-muted">
-                      {CHANNEL[m.channel]} · {timeOf(m.created_at)} · {STATUS[m.status].label}
+                      {CHANNEL_LABEL[m.channel] ?? m.channel} · {timeOf(m.created_at)} · {STATUS[m.status].label}
                     </p>
                   </li>
                 ))}

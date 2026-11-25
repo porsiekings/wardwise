@@ -1,7 +1,7 @@
 import { Pill } from "@/components/app";
 import { cardClass } from "@/components/ui";
 import { timeOf } from "@/lib/gate";
-import { KIND_LABEL, REASON, STATUS, type MessageRow } from "./parts";
+import { CHANNEL_LABEL, KIND_LABEL, REASON, STATUS, type MessageRow } from "./parts";
 
 /** A short list of recent messages, for a student's or parent's record (FR-6.8). */
 export function MessageList({ rows, empty }: { rows: MessageRow[]; empty: string }) {
@@ -14,7 +14,7 @@ export function MessageList({ rows, empty }: { rows: MessageRow[]; empty: string
             <span className="font-bold">{KIND_LABEL[m.kind] ?? m.kind}</span>
             <span className="text-caption text-ink-muted">
               {new Date(m.created_at).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short" })},{" "}
-              {timeOf(m.created_at)} · {m.channel === "sms" ? "SMS" : "WhatsApp"}
+              {timeOf(m.created_at)} · {CHANNEL_LABEL[m.channel] ?? m.channel}
             </span>
             <span className="ml-auto">
               <Pill tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Pill>

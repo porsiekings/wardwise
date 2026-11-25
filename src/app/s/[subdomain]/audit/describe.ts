@@ -35,6 +35,7 @@ export type Entry = {
     late?: string;
     close?: string;
     close_friday?: string;
+    label?: string;
   };
 };
 
@@ -48,6 +49,10 @@ const TEMPLATE_NAME: Record<string, string> = {
 const MANUAL_REASON: Record<string, string> = { forgot_card: "forgot card", damaged_card: "damaged card", other: "other" };
 /** "08:15:00" -> "8:15". */
 const hm = (t?: string) => (t ? t.slice(0, 5).replace(/^0/, "") : "?");
+
+/** "an Android phone", "a Mac", "an iPhone". */
+const aPhone = (label: unknown) =>
+  typeof label === "string" && label ? `${/^[AEIOUaeiou]/.test(label) ? "an" : "a"} ${label}` : "a phone";
 
 /** Each log entry as a plain-English sentence. */
 export function describe(e: Entry): string {
@@ -73,6 +78,11 @@ export function describe(e: Entry): string {
       return e.actor_name && e.actor_name === e.target_name ? `${who} changed their photo` : `${who} changed ${them}'s photo`;
     case "staff_photo_removed":
       return e.actor_name && e.actor_name === e.target_name ? `${who} removed their photo` : `${who} removed ${them}'s photo`;
+    // Stage 10c-4: a parent's gate alerts on a phone.
+    case "push_device_added":
+      return `${who} turned on gate alerts on ${aPhone(e.details.label)}`;
+    case "push_device_removed":
+      return `${who} turned off gate alerts on ${aPhone(e.details.label)}`;
     case "temporary_password_set":
       return `${who} made a temporary password for ${them}`;
     case "proprietor_set":

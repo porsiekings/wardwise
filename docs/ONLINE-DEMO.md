@@ -41,7 +41,7 @@ It is live at `wardwise-ten.vercel.app` (Vercel project `wardwise`, set up 24 No
    - Put the online settings in `.env.online.local` (never in Git): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `OWNER_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `MESSAGES_SECRET`.
    - `npm run owner:create -- --online`, then sign in to the console, set up two-step, and **Add a school**: Samdeb School, Samdeb, `samdeb`, `#065F46`, `#ECFDF5`.
    - `npm run demo:accounts -- --online`, `npm run demo:students -- --online`, `npm run demo:website -- --online`. Each asks you to type `samdeb`. Passwords go to `demo-accounts.online.local.md`.
-6b. **Push alerts for parents** (Stage 10c-4): `npm run push:keys` saves new keys in `push-keys.online.local.md` (never in Git). Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Sensitive) and `VAPID_SUBJECT` in Vercel and redeploy. Real pushes go only to parents with practice numbers (0800 000 ...).
+6b. **Push alerts for parents** (Stage 10c-4): `npm run push:keys` saves new keys in `push-keys.online.local.md` (never in Git). Add `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in Vercel as **Secret**, and `NEXT_PUBLIC_VAPID_PUBLIC_KEY` separately as **Config** (Vercel refuses a public key as Secret). Then redeploy without the build cache. Done and tested on the owner's Android phone on 25 November 2026. Real pushes go only to parents with practice numbers (0800 000 ...).
 7. **Uptime check:** a free uptime monitor watching `https://<demo address>/api/health` every 5 minutes, emailing the owner if it fails.
 8. **Checks:** `npm run test:load` against the demo (with `LOAD_TEST_ALLOW_REMOTE=1`), then sign in on an Android phone, scan a demo card and see the practice message.
 

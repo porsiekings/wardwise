@@ -14,7 +14,6 @@ import {
   RowList,
   SectionTitle,
   todayInLagos,
-  toneClass,
   type Tone,
 } from "@/components/app";
 import { CountUp, LiveRefresh, Toast } from "@/components/app-client";
@@ -42,6 +41,7 @@ import { lagosToday } from "../reports/report-query";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
 import { requireMember, schoolOrNotFound, type Me } from "../member";
+import { FamilyCards } from "./family-cards";
 import { PushCard } from "./push-card";
 import { PhotoReminder } from "../your-photo/reminder";
 import { SchoolShell } from "../school-shell";
@@ -455,8 +455,6 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
 
 // ---------- Parents and students ----------
 
-const TONES: Tone[] = ["brand", "gold", "blue", "red"];
-
 async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
   // A parent sees their own children; a student sees themselves (names and classes only for now).
   // Each child today, from the gate records the family may already see (PRD flow 7.4).
@@ -482,28 +480,26 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
       </div>
     );
   }
+  // The alerts card comes first: it sits on the coloured header, and the children follow on the
+  // calm background, so their heading is always readable (owner, 25 November 2026).
   return (
     <>
-      <SectionTitle>{parent ? "Your children" : "Your class"}</SectionTitle>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {family.map((c, i) => (
-          <li key={c.student_id} className={`${cardClass} flex items-center gap-4`}>
-            <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-[20px] font-display text-[20px] ${toneClass(TONES[i % TONES.length])}`} aria-hidden>
-              {initials(c.full_name)}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-heading font-bold [overflow-wrap:anywhere]">{c.full_name}</span>
-              <span className="block text-body text-ink-muted">{c.class_label ?? "Class not set yet"}</span>
-              <span className="mt-2 block">
-                <Pill tone={c.state === "in" ? (c.late ? "gold" : "brand") : c.state === "out" ? "blue" : "grey"}>
-                  {familyStatusText(c.state, c.first_in, c.last_out, c.late)}
-                </Pill>
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
       {parent && <PushCard />}
+      <SectionTitle>{parent ? "Your children" : "Your class"}</SectionTitle>
+      <FamilyCards
+        label={parent ? "Your children" : "You"}
+        cards={family.map((c) => ({
+          id: c.student_id,
+          name: c.full_name,
+          initials: initials(c.full_name),
+          classLabel: c.class_label ?? "Class not set yet",
+          status: (
+            <Pill tone={c.state === "in" ? (c.late ? "gold" : "brand") : c.state === "out" ? "blue" : "grey"}>
+              {familyStatusText(c.state, c.first_in, c.last_out, c.late)}
+            </Pill>
+          ),
+        }))}
+      />
     </>
   );
 }

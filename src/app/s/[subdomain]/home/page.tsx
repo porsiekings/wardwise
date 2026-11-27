@@ -518,6 +518,9 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
       late: boolean;
     }[] | null) ?? [];
   const parent = me.role === "parent";
+  // Step 7: new chat messages for a parent.
+  const { data: unreadData } = parent ? await supabase.rpc("chat_unread_count") : { data: 0 };
+  const unread = Number(unreadData) || 0;
 
   if (family.length === 0) {
     return (
@@ -533,6 +536,17 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
   return (
     <>
       {parent && <PushCard />}
+      {parent && (
+        <RowList className="mt-4">
+          <Row
+            href="/chats"
+            lead={<IconTile tone="brand"><ChatIcon /></IconTile>}
+            title={unread ? `${unread} new ${unread === 1 ? "message" : "messages"}` : "Chats"}
+            detail={unread ? "From your child's teachers or the school" : "Write to your child's teachers and the school"}
+            trail={unread ? <Count n={unread} tone="brand" /> : undefined}
+          />
+        </RowList>
+      )}
       <SectionTitle>{parent ? "Your children" : "Your class"}</SectionTitle>
       <FamilyCards
         label={parent ? "Your children" : "You"}

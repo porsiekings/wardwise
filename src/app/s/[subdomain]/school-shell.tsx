@@ -25,6 +25,7 @@ import type { PublicSchool } from "@/lib/schools";
 import { initials } from "@/lib/students";
 import { photoUrl } from "@/lib/website";
 import { signOut } from "./actions";
+import { UnreadCount, UnreadDot } from "./chats/unread";
 import type { Me } from "./member";
 
 export type ShellPage =
@@ -44,7 +45,8 @@ export type ShellPage =
   | "people"
   | "website"
   | "audit"
-  | "profile";
+  | "profile"
+  | "chats";
 
 type Place = { key: ShellPage; href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode };
 
@@ -62,6 +64,7 @@ const REPORTS: Place = { key: "reports", href: "/reports", label: "Reports", Ico
 const SETTINGS: Place = { key: "settings", href: "/settings", label: "Settings", Icon: SettingsIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 const PROFILE: Place = { key: "profile", href: "/profile", label: "My profile", Icon: PeopleIcon };
+const CHATS: Place = { key: "chats", href: "/chats", label: "Chats", Icon: ChatIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
@@ -69,13 +72,15 @@ function placesFor(me: Me) {
     return {
       // The laptop menu fits on one screen: the gate screen opens from Today and Home, and every
       // school setting (times, calendar, message wording) from Settings.
-      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
+      all: [HOME, CHATS, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
+      more: [CHATS, TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
     };
   }
-  if (me.role === "teacher") return { all: [HOME, MY_CLASS, REPORTS, PROFILE], bar: [HOME, MY_CLASS, REPORTS, PROFILE], barEnd: [], more: [] };
+  if (me.role === "teacher") return { all: [HOME, CHATS, MY_CLASS, REPORTS, PROFILE], bar: [HOME, CHATS, MY_CLASS, REPORTS, PROFILE], barEnd: [], more: [] };
+  // Parents (step 7): Home and Chats, with a bottom bar on phones.
+  if (me.role === "parent") return { all: [HOME, CHATS], bar: [HOME, CHATS], barEnd: [], more: [] };
   return { all: [HOME], bar: [], barEnd: [], more: [] };
 }
 
@@ -168,7 +173,10 @@ export function SchoolShell({
           current === p.key ? "text-brand" : "text-ink-muted hover:text-ink"
         }`}
       >
-        <p.Icon className={`h-6 w-6 ${current === p.key ? "[stroke-width:2.6]" : ""}`} />
+        <span className="relative">
+          <p.Icon className={`h-6 w-6 ${current === p.key ? "[stroke-width:2.6]" : ""}`} />
+          {p.key === "chats" && <UnreadDot />}
+        </span>
         {p.label}
       </Link>
     </li>
@@ -206,6 +214,7 @@ export function SchoolShell({
                       >
                         <Icon />
                         {label}
+                        {key === "chats" && <UnreadCount />}
                       </Link>
                     </li>
                   ))}
@@ -333,6 +342,7 @@ export function SchoolShell({
                         >
                           <Icon />
                           {label}
+                          {key === "chats" && <UnreadCount />}
                         </Link>
                       </li>
                     ))}

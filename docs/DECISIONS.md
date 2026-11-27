@@ -289,6 +289,27 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **27 November 2026, what parents will see next (owner):**
+    - **Step 8, grades and results:** a parent taps a child to see their academics (scores by subject through the term). When the school publishes the term's results, the same results appear on the student's own portal and on the parent's, together, with a push alert "Results are ready". Nothing shows before the school publishes.
+    - **Step 9, photos:** the parent adds their own profile photo and a banner picture on their portal, and their children's photos (the school approves a child's photo before it shows).
+  - **27 November 2026, step 7: parent messages, called "Chats" (owner's answers the same day; built):**
+    - **Who can write to whom:**
+      - A parent writes to their child's class teacher, their child's subject teachers (from step 6) and the school office (proprietor and admins).
+      - A teacher writes to the families of children they lead or teach.
+      - The proprietor and admins can write to any family.
+      - Both sides can start a chat. Only current-year classes count.
+    - **Text only**, up to 2,000 characters, with at most 30 messages in 10 minutes per person.
+    - **Called "Chats"** so it isn't mixed up with **Messages**, the office's log of gate alerts.
+    - **Child safety:**
+      - The proprietor and admins can open any chat under **All conversations**. That list shows who and when, not the words.
+      - Opening a chat shows it read-only and is logged ("X read the chat between A and B").
+      - Everyone is told on screen: "The school can read chats to keep children safe."
+    - **Alerts:**
+      - When staff write, the family's phones with alerts on get a push saying who wrote, never the words: "Samdeb: New message from Mrs Bello."
+      - It goes only to parents with consent recorded, never by SMS, and is still practice only.
+      - Staff see an unread count in their menu.
+    - **Parents get a bottom bar** (Home, Chats) and a Chats card on their home. Teachers get Chats in their bar.
+    - **Sample data** (`npm run demo:chats`): each sample parent login gets a short invented chat with the sample Mathematics teacher, who also teaches Mathematics in their children's classes.
   - **26 November 2026, step 6: staff profiles (built; plan approved by the owner):**
     - **Subjects:** each school keeps its own list (Settings → Subjects). It can start from the usual Nigerian JSS and SSS subjects, then add, rename or remove. Removing a subject takes it away from whoever taught it, after a warning.
     - **Who teaches what:** on a staff member's profile (People), the proprietor or an admin gives them subjects, each with the classes of this school year where they teach it ("Mathematics: JSS 1A, JSS 1B"). Any number. Teachers can't give themselves subjects. An admin can't change the proprietor's profile.

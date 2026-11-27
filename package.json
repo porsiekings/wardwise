@@ -23,6 +23,7 @@
     "demo:website": "node --env-file-if-exists=.env.local scripts/demo-website.mjs",
     "demo:students": "node --env-file=.env.local scripts/demo-students.mjs",
     "demo:profiles": "node --env-file=.env.local scripts/demo-profiles.mjs",
+    "demo:chats": "node --env-file=.env.local scripts/demo-chats.mjs",
     "push:keys": "node scripts/push-keys.mjs"
   },
   "dependencies": {

@@ -136,6 +136,20 @@ insert into public.teaching (school_id, teacher_id, subject_id, class_id)
 insert into public.staff_record (school_id, user_id, kind, title)
   select m.school_id, m.user_id, 'teaching', 'Fixture certificate' from public.school_member m
   where m.role = 'teacher' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Step 7: a chat between each school's parent family and its teacher.
+insert into public.chat (id, school_id, guardian_id, staff_id)
+  select case m.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a007'::uuid else '00000000-0000-0000-0000-00000000b007'::uuid end,
+         m.school_id,
+         case m.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a004'::uuid else '00000000-0000-0000-0000-00000000b004'::uuid end,
+         m.user_id
+  from public.school_member m
+  where m.role = 'teacher' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+insert into public.chat_message (school_id, chat_id, sender_id, body)
+  select c.school_id, c.id, c.staff_id, 'Fixture' from public.chat c
+  where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+insert into public.chat_read (school_id, chat_id, user_id)
+  select c.school_id, c.id, c.staff_id from public.chat c
+  where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 update public.class c set class_teacher_id = (
     select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');

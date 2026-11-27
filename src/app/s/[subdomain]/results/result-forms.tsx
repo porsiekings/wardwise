@@ -14,7 +14,7 @@ const boxClass =
 
 /**
  * One pupil's row on the score sheet: CA and exam boxes, with the total and grade shown at once.
- * Leaving a box saves the row, so a teacher can go down the list without pressing anything.
+ * Leaving the pupil's row saves it, so a teacher can go down the list without pressing anything.
  */
 export function ScoreRow({
   term,
@@ -63,7 +63,16 @@ export function ScoreRow({
   return (
     <li className="border-t border-line px-3 py-3 first:border-0">
       {/* Phones: the name on its own line, then CA, exam and total. Wider: one line. */}
-      <form ref={form} action={action} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]">
+      <form
+        ref={form}
+        action={action}
+        // Save once, when focus leaves this pupil's row (not when moving from CA to Exam), so both
+        // scores go together and a second save can't overtake the first.
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) saveIfChanged();
+        }}
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]"
+      >
         <span id={`${id}-name`} className="col-span-3 min-w-0 font-bold leading-snug [overflow-wrap:anywhere] sm:col-span-1">
           {name}
         </span>
@@ -75,7 +84,6 @@ export function ScoreRow({
           disabled={locked}
           value={values.ca}
           onChange={(e) => setValues((v) => ({ ...v, ca: e.target.value }))}
-          onBlur={saveIfChanged}
           className={boxClass}
         />
         <input
@@ -86,7 +94,6 @@ export function ScoreRow({
           disabled={locked}
           value={values.exam}
           onChange={(e) => setValues((v) => ({ ...v, exam: e.target.value }))}
-          onBlur={saveIfChanged}
           className={boxClass}
         />
         <span className="text-center leading-tight" aria-live="polite">

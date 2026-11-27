@@ -20,9 +20,14 @@ test.describe.serial("results", () => {
     await page.getByLabel(`${TOLU}: exam out of 60`).fill("45");
     await page.getByLabel(`${TOLU}: exam out of 60`).blur();
     const row = page.getByRole("listitem").filter({ hasText: TOLU });
-    await expect(row.getByText("Saved")).toBeVisible();
     await expect(row).toContainText("80");
     await expect(row).toContainText("A1");
+    // Saved for real: the scores are still there after reloading the page.
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByLabel(`${TOLU}: CA out of 40`)).toHaveValue("35", { timeout: 2000 });
+      await expect(page.getByLabel(`${TOLU}: exam out of 60`)).toHaveValue("45", { timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
 
     // Too high is caught before saving.
     await page.getByLabel(`${TOLU}: CA out of 40`).fill("41");
@@ -35,8 +40,11 @@ test.describe.serial("results", () => {
     await page.goto(at(NORTH, "/results"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("JSS 1A results");
     const card = page.getByRole("listitem").filter({ hasText: TOLU });
-    await card.getByRole("button", { name: "Comments" }).click();
     const sheet = page.getByRole("dialog");
+    await expect(async () => {
+      await card.getByRole("button", { name: "Comments" }).click();
+      await expect(sheet).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     await sheet.getByLabel("Class teacher's comment").fill("A hardworking and cheerful pupil.");
     await sheet.getByRole("button", { name: "Save" }).first().click();
     await expect(sheet.getByText("Saved").first()).toBeVisible();
@@ -55,9 +63,19 @@ test.describe.serial("results", () => {
     await signInAtSchool(page, person("north", "admin"));
     await page.goto(at(NORTH, "/results"));
     await page.getByRole("link", { name: /JSS 1A/ }).first().click();
-    await page.getByRole("button", { name: "Publish" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Publish JSS 1A" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("JSS 1A results");
+    // On a retry it may already be published; otherwise publish it now. The page may still be
+    // starting up when it first shows, so keep tapping Publish until the sheet opens.
+    if (await page.getByText("Not published yet").isVisible()) {
+      const confirm = page.getByRole("dialog").getByRole("button", { name: "Publish JSS 1A" });
+      await expect(async () => {
+        await page.getByRole("button", { name: "Publish", exact: true }).click();
+        await expect(confirm).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
+      await confirm.click();
+      await expect(page.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
+    }
+    await expect(page.getByText("Published", { exact: true })).toBeVisible();
     await page.goto(at(NORTH, "/audit"));
     await expect(page.getByText(/published the .* term result for JSS 1A/).first()).toBeVisible();
   });

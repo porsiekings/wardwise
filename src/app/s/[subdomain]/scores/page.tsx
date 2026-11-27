@@ -179,7 +179,7 @@ async function Scores({
           </ul>
         </section>
       )}
-      <p className="mt-3 px-1 text-caption text-ink-muted">Each pupil is saved when you leave their boxes. Leave a box empty if there&apos;s no score yet.</p>
+      <p className="mt-3 px-1 text-caption text-ink-muted">Each pupil is saved when you move on to the next. Leave a box empty if there&apos;s no score yet.</p>
     </SchoolShell>
   );
 }

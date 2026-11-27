@@ -43,7 +43,8 @@ export type ShellPage =
   | "my-class"
   | "people"
   | "website"
-  | "audit";
+  | "audit"
+  | "profile";
 
 type Place = { key: ShellPage; href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode };
 
@@ -60,6 +61,7 @@ const MESSAGES: Place = { key: "messages", href: "/messages", label: "Messages",
 const REPORTS: Place = { key: "reports", href: "/reports", label: "Reports", Icon: ChartIcon };
 const SETTINGS: Place = { key: "settings", href: "/settings", label: "Settings", Icon: SettingsIcon };
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
+const PROFILE: Place = { key: "profile", href: "/profile", label: "My profile", Icon: PeopleIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
@@ -67,13 +69,13 @@ function placesFor(me: Me) {
     return {
       // The laptop menu fits on one screen: the gate screen opens from Today and Home, and every
       // school setting (times, calendar, message wording) from Settings.
-      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS],
+      all: [HOME, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS],
+      more: [TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
     };
   }
-  if (me.role === "teacher") return { all: [HOME, MY_CLASS, REPORTS], bar: [HOME, MY_CLASS, REPORTS], barEnd: [], more: [] };
+  if (me.role === "teacher") return { all: [HOME, MY_CLASS, REPORTS, PROFILE], bar: [HOME, MY_CLASS, REPORTS, PROFILE], barEnd: [], more: [] };
   return { all: [HOME], bar: [], barEnd: [], more: [] };
 }
 
@@ -259,7 +261,7 @@ export function SchoolShell({
                 )}
                 <p className={`min-w-0 max-w-[65%] flex-1 basis-32 font-bold leading-tight ${me ? "lg:hidden" : ""}`}>{school.name}</p>
                 {back && (
-                  <Link href={back.href} className={`${heroButtonClass} hidden lg:inline-flex`}>
+                  <Link href={back.href} className={`${heroButtonClass} max-lg:hidden`}>
                     <ChevronIcon className="h-5 w-5 rotate-180" />
                     {back.label}
                   </Link>

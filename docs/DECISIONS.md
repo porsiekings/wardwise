@@ -289,6 +289,17 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **26 November 2026, step 6: staff profiles (built; plan approved by the owner):**
+    - **Subjects:** each school keeps its own list (Settings → Subjects). It can start from the usual Nigerian JSS and SSS subjects, then add, rename or remove. Removing a subject takes it away from whoever taught it, after a warning.
+    - **Who teaches what:** on a staff member's profile (People), the proprietor or an admin gives them subjects, each with the classes of this school year where they teach it ("Mathematics: JSS 1A, JSS 1B"). Any number. Teachers can't give themselves subjects. An admin can't change the proprietor's profile.
+    - **Teachers see their own:** "You teach" on their home, and a new **My profile** page (photo, class teacher of, subjects). Parents, students and gate officers see none of it yet; step 7 decides what parents see.
+    - **Certificates and qualifications** (degree, teaching certificate such as TRCN, NCE or PGDE, or other), with a photo or PDF up to 5 MB, stored privately:
+      - only the proprietor and admins, on a separate Certificates page;
+      - opening that page is logged ("looked at X's certificates"), and so is opening each document ("opened X's certificate");
+      - documents open through a two-minute private link.
+    - **When someone leaves:** nothing is deleted automatically, because a switched-off account can be switched back on. *Assumed.* Once an account is switched off, the Certificates page offers **Delete their records**, and the office home's "Needs attention" reminds the office until it's done. Deleting is refused while the account is still on.
+    - **Sample data** (`npm run demo:profiles`): the sample schools get the subject list, and the sample teacher teaches Mathematics (JSS 1A, JSS 1B, JSS 2A) and Basic Science (JSS 1A). There's one invented certificate whose PDF says "SAMPLE ONLY".
+    - **Found and fixed on the way:** on phones, pages with a back link showed two back buttons, and the gate screen showed its laptop-only "Today" button.
   - **25 November 2026, step 5: the signed-in pages get look D, "Bold calm" (owner chose it from four previews):**
     - **Previews:** A "Lit layers", B "Bold blocks", C "Calm premium". The owner asked for a mix of B and C, which became D. The owner chose D.
     - **From B:** a bold school-colour block at the top with a gold circle and a blue tile, big Bricolage Grotesque headings and numbers, a gold main button and "+", and coloured number tiles.

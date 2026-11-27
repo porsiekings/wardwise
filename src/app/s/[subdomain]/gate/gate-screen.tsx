@@ -249,7 +249,7 @@ export function GateScreen({
             </p>
           </div>
           {manager && (
-            <Link href="/today" className={`${heroButton} hidden sm:inline-flex`}>
+            <Link href="/today" className={`${heroButton} max-sm:hidden`}>
               <ClockIcon className="h-5 w-5" />
               Today
             </Link>

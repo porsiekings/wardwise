@@ -85,16 +85,16 @@ select is((select channel from public.message where guardian_id = '00000000-0000
   'A parent who turned on alerts gets a push');
 select is((select channel from public.message where guardian_id = '00000000-0000-0000-0000-0000000e0032'), 'whatsapp',
   'A parent who didn''t keeps WhatsApp, as before');
-select is((select array_agg(endpoint) from public.push_targets((select id from public.message where channel = 'push'))),
+select is((select array_agg(endpoint) from public.push_targets((select id from public.message where school_id = '00000000-0000-0000-0000-0000000000aa' and channel = 'push'))),
   array['https://push.practice.test/one'], 'The sender finds the parent''s phone');
 
 -- No phone accepted it: no more tries, an SMS at once.
 create temp table claimed on commit drop as select * from public.messages_claim(50);
 select public.message_result(c.id, false, null, 'No phone accepted the alert.', 60) from claimed c where c.channel = 'push';
-select is((select status || ':' || attempts from public.message where channel = 'push'), 'failed:1',
+select is((select status || ':' || attempts from public.message where school_id = '00000000-0000-0000-0000-0000000000aa' and channel = 'push'), 'failed:1',
   'A push no phone accepted isn''t tried again');
 select is((select count(*)::int from public.message m where m.channel = 'sms'
-            and m.fallback_of = (select id from public.message where channel = 'push')), 1,
+            and m.fallback_of = (select id from public.message where school_id = '00000000-0000-0000-0000-0000000000aa' and channel = 'push')), 1,
   'An SMS goes in its place at once');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select is((select fallback_channel from public.messages_find('', '', 50) where channel = 'sms'), 'push',
@@ -117,9 +117,9 @@ select public.push_test();
 reset role;
 select public.message_result(c.id, false, null, 'No phone accepted the alert.', 60) from public.messages_claim(50) c
   where c.body like '%test alert%';
-select is((select count(*)::int from public.message where kind = 'test_alert' and channel = 'push' and status = 'failed'), 1,
+select is((select count(*)::int from public.message where school_id = '00000000-0000-0000-0000-0000000000aa' and kind = 'test_alert' and channel = 'push' and status = 'failed'), 1,
   'A test alert goes by push to the parent''s phone');
-select is((select count(*)::int from public.message where kind = 'test_alert' and channel = 'sms'), 0,
+select is((select count(*)::int from public.message where school_id = '00000000-0000-0000-0000-0000000000aa' and kind = 'test_alert' and channel = 'sms'), 0,
   'And a failed test alert sends no SMS');
 
 -- ---------- At most 5 phones, turning off, and the log ----------

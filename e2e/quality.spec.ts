@@ -44,6 +44,10 @@ const SCREENS: Screen[] = [
   { name: "school-people", host: NORTH, path: () => "/people", as: "admin" },
   { name: "school-add-person", host: NORTH, path: () => "/people/new", as: "admin" },
   { name: "school-person", host: NORTH, path: ({ teacherId }) => `/people/${teacherId}`, as: "admin" },
+  // Step 6: staff profiles.
+  { name: "staff-certificates", host: NORTH, path: ({ teacherId }) => `/people/${teacherId}/records`, as: "admin" },
+  { name: "subjects", host: NORTH, path: () => "/settings/subjects", as: "admin" },
+  { name: "my-profile", host: NORTH, path: () => "/profile", as: "teacher" },
   { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
   // Stage 3: the public website (Version 4 design) and its editor.
   { name: "site-home", host: NORTH, path: () => "/" },

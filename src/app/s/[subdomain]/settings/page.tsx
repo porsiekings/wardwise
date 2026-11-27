@@ -58,6 +58,7 @@ async function Settings({
       supabase.rpc("dashboard_summary"),
     ]);
   const { data: codesLeft } = await supabase.rpc("two_step_backup_codes_left");
+  const { count: subjectCount } = await supabase.from("subject").select("id", { count: "exact", head: true });
   const t = (times as { start_time: string | null; late_after: string | null; close_time: string | null; close_time_friday: string | null; duplicate_seconds: number }[] | null)?.[0];
   const a = (auto as { auto: boolean; at: string }[] | null)?.[0];
   const budget = (budgetRows as Budget[] | null)?.[0];
@@ -102,6 +103,12 @@ async function Settings({
           lead={<IconTile tone="purple"><ClassesIcon /></IconTile>}
           title="School year and classes"
           detail={year ? `${year.name} · ${classes} ${classes === 1 ? "class" : "classes"}` : "Not set up yet"}
+        />
+        <Row
+          href="/settings/subjects"
+          lead={<IconTile tone="gold"><ClassesIcon /></IconTile>}
+          title="Subjects"
+          detail={subjectCount ? `${subjectCount} ${subjectCount === 1 ? "subject" : "subjects"} · give teachers theirs under People` : "None yet: start with the usual subjects"}
         />
       </RowList>
 

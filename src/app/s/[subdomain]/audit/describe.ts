@@ -36,6 +36,9 @@ export type Entry = {
     close?: string;
     close_friday?: string;
     label?: string;
+    subject?: string;
+    was?: string;
+    classes?: string;
   };
 };
 
@@ -78,6 +81,29 @@ export function describe(e: Entry): string {
       return e.actor_name && e.actor_name === e.target_name ? `${who} changed their photo` : `${who} changed ${them}'s photo`;
     case "staff_photo_removed":
       return e.actor_name && e.actor_name === e.target_name ? `${who} removed their photo` : `${who} removed ${them}'s photo`;
+    // Step 6: staff profiles. Looking at someone's certificates is always written down.
+    case "subjects_started":
+      return `${who} added the usual subjects (${e.details.count ?? "several"})`;
+    case "subject_added":
+      return `${who} added the subject ${e.details.subject ?? ""}`.trim();
+    case "subject_renamed":
+      return `${who} renamed the subject ${e.details.was ?? ""} to ${e.details.subject ?? ""}`;
+    case "subject_removed":
+      return `${who} removed the subject ${e.details.subject ?? ""}`.trim();
+    case "teaching_set":
+      return `${who} gave ${them} ${e.details.subject ?? "a subject"}${e.details.classes ? ` in ${e.details.classes}` : ""}`;
+    case "teaching_removed":
+      return `${who} took ${e.details.subject ?? "a subject"} away from ${them}`;
+    case "staff_record_added":
+      return `${who} added a certificate for ${them}${e.details.title ? `: ${e.details.title}` : ""}`;
+    case "staff_records_viewed":
+      return `${who} looked at ${them}'s certificates`;
+    case "staff_record_opened":
+      return `${who} opened ${them}'s certificate${e.details.title ? ` "${e.details.title}"` : ""}`;
+    case "staff_record_removed":
+      return `${who} removed a certificate of ${them}${e.details.title ? `: ${e.details.title}` : ""}`;
+    case "staff_records_deleted":
+      return `${who} deleted all ${e.details.count ?? ""} certificates of ${them}, who has left`.replace("all  ", "all ");
     // Stage 10c-4: a parent's gate alerts on a phone.
     case "push_device_added":
       return `${who} turned on gate alerts on ${aPhone(e.details.label)}`;

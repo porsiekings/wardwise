@@ -62,11 +62,12 @@ select throws_ok(format($$select public.people_set_photo('00000000-0000-0000-000
   '42501', null, 'A teacher can''t change a colleague''s photo');
 select is((select count(*)::int from storage.objects where bucket_id = 'staff-photos'), 1, 'A teacher sees only their own photo file');
 
--- ---------- Parents and students are not asked ----------
+-- ---------- Parents (step 9): their own folder only ----------
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000f');
-select throws_ok($$select public.member_set_photo(null)$$, '42501', null, 'Parents can''t set a staff photo');
-select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('staff-photos', %L)$$, pg_temp.path('aa', '0f')),
-  '42501', null, 'Nor store one');
+select lives_ok(format($$insert into storage.objects (bucket_id, name) values ('staff-photos', %L)$$, pg_temp.path('aa', '0f')),
+  'A parent may store their own photo now (step 9)');
+select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('staff-photos', %L)$$, pg_temp.path('aa', '0c')),
+  '42501', null, 'but never in a staff member''s folder');
 
 -- ---------- The proprietor ----------
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
@@ -80,7 +81,7 @@ select throws_ok(format($$select public.people_set_photo('00000000-0000-0000-000
   'P0002', null, 'But someone at another school looks like nobody');
 select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('staff-photos', %L)$$, pg_temp.path('bb', '0b')),
   '42501', null, 'And another school''s folder is closed');
-select is((select count(*)::int from storage.objects where bucket_id = 'staff-photos'), 2, 'The proprietor sees the school''s photo files');
+select is((select count(*)::int from storage.objects where bucket_id = 'staff-photos'), 3, 'The proprietor sees the school''s photo files (two staff, one parent)');
 select is((select photo_path from public.school_member where user_id = '00000000-0000-0000-0000-00000000000d'),
   pg_temp.path('aa', '0d'), 'And the photo on the People list');
 

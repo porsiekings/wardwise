@@ -66,6 +66,12 @@ export async function signStaffRecord(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
+/** Deletes student photo files the database has just let go of (a replaced or turned-down photo; step 9). */
+export async function removeStudentPhotoFiles(paths: string[]) {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (unique.length) await adminClient().storage.from("student-photos").remove(unique);
+}
+
 /** Deletes certificate documents whose records the database has just removed (paths it returned). */
 export async function removeStaffRecordFiles(paths: string[]) {
   const unique = [...new Set(paths.filter(Boolean))];

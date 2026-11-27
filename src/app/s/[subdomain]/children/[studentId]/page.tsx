@@ -1,14 +1,16 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, IconTile, Pill, Row, RowList, SectionTitle } from "@/components/app";
-import { ChartIcon } from "@/components/icons";
+import Link from "next/link";
+import { Toast } from "@/components/app-client";
+import { CameraIcon, ChartIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
 import { scoreText, termName } from "@/lib/grading";
 import { isFamilyRole } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
 import { loadGrading } from "../../results/data";
-import { SchoolShell } from "../../school-shell";
+import { heroButtonClass, SchoolShell } from "../../school-shell";
 
 // A child's academics (step 8): for their parent, the student themselves, their class teacher or
 // the office. Each published term result, and CA scores so far when the school shares them.
@@ -24,7 +26,7 @@ export default function ChildPage(props: PageProps<"/s/[subdomain]/children/[stu
         </Loading>
       }
     >
-      <Child params={props.params} />
+      <Child params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
@@ -32,8 +34,14 @@ export default function ChildPage(props: PageProps<"/s/[subdomain]/children/[stu
 type TermRow = { term_id: string; number: number; starts_on: string; ends_on: string; published: boolean; has_scores: boolean };
 type Line = { subject: string; ca: number | null };
 
-async function Child({ params }: { params: Promise<{ subdomain: string; studentId: string }> }) {
-  const { subdomain, studentId } = await params;
+async function Child({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ subdomain: string; studentId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ subdomain, studentId }, query] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(studentId)) redirect("/home");
   const school = await schoolOrNotFound(subdomain);
   const { supabase, me } = await requireMember(subdomain);
@@ -41,8 +49,9 @@ async function Child({ params }: { params: Promise<{ subdomain: string; studentI
   if (error) redirect("/home");
   const terms = (termData as TermRow[] | null) ?? [];
   const family = isFamilyRole(me.role);
-  const { data: who } = await supabase.from("student").select("full_name").eq("id", studentId).maybeSingle();
+  const { data: who } = await supabase.from("student").select("full_name, photo_path").eq("id", studentId).maybeSingle();
   const name = (who as { full_name: string } | null)?.full_name ?? "Academics";
+  const hasPhoto = !!(who as { photo_path: string | null } | null)?.photo_path;
   const first = name.split(" ")[0];
   const grading = await loadGrading(supabase);
 
@@ -60,7 +69,16 @@ async function Child({ params }: { params: Promise<{ subdomain: string; studentI
       title={me.role === "student" ? "My results" : `${first}'s academics`}
       subtitle={name}
       back={{ href: "/home", label: "Back to home" }}
+      actions={
+        me.role === "parent" ? (
+          <Link href={`/children/${studentId}/photo`} className={heroButtonClass}>
+            <CameraIcon className="h-5 w-5" />
+            {hasPhoto ? "Change photo" : "Add a photo"}
+          </Link>
+        ) : undefined
+      }
     >
+      {query.saved === "photo_sent" && <Toast message="Photo sent. It shows once the school has approved it." />}
       <SectionTitle>Results</SectionTitle>
       {published.length === 0 ? (
         <div className={cardClass}>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/app";
-import { PlusIcon, PrintIcon, StudentsIcon, UploadIcon } from "@/components/icons";
+import { CameraIcon, PlusIcon, PrintIcon, StudentsIcon, UploadIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass, chipButtonClass } from "@/components/ui";
 import { signStudentPhotos } from "@/lib/supabase/admin";
@@ -37,6 +37,9 @@ async function Students({
   });
   const found = (data as Found[] | null) ?? [];
   const photos = await signStudentPhotos(found.map((s) => s.photo_path ?? ""));
+  // Step 9: children's photos sent by parents, waiting for the school.
+  const { data: waitingData } = await supabase.rpc("photo_requests_waiting");
+  const photosWaiting = ((waitingData as unknown[] | null) ?? []).length;
 
   return (
     <SchoolShell
@@ -47,6 +50,13 @@ async function Students({
       title="Students"
       actions={
         <>
+          {photosWaiting > 0 && (
+            <Link href="/students/photos" className={heroButtonClass} aria-label={`Photos to approve: ${photosWaiting}`}>
+              <CameraIcon className="h-5 w-5" />
+              <span aria-hidden>{photosWaiting}</span>
+              <span className="hidden sm:inline">to approve</span>
+            </Link>
+          )}
           <Link href="/students/import" className={heroButtonClass} aria-label="Import from a spreadsheet">
             <UploadIcon className="h-5 w-5" />
             <span className="hidden sm:inline">Import</span>

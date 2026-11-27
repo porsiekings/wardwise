@@ -289,6 +289,20 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **27 November 2026, step 9: photos by parents (built):**
+    - **The parent's own photo:** on their new **My profile** page, or by tapping the photo beside their greeting. Same picker as staff photos. The school's staff see it; other parents don't (*assumed*).
+    - **The banner:**
+      - Any wide picture behind the parent's greeting; only they see it.
+      - It's darkened enough that white words stay readable even over a pure white picture; the colour check proves it.
+      - **Remove** goes back to the school colour.
+    - **Children's photos:**
+      - The parent ticks "I agree the school may use this photo on Wardwise and on {child}'s ID card", then takes or chooses one.
+      - It waits for the school: **Photos to approve** (Students, and Needs attention on the office home) shows the current and new photo side by side.
+      - **Approve** makes it the child's photo everywhere, ID cards included.
+      - **Not suitable** needs a short reason, which the parent sees, and the photo is deleted.
+      - One photo waits per child; a new one replaces it. Every step is logged.
+    - **Where photos show:** the parent's photo beside their greeting and in the side menu; children's approved photos on the wallet cards. *Not done yet:* the parent's photo inside chats.
+    - **No sample photos:** demo photos are only ever made-up pictures uploaded during the demo (rule 6).
   - **27 November 2026, the score sheet redesigned (owner: "how will I know they're all done? Where is the button?"):**
     - **A progress bar at the top:** "3 of 5 pupils done", where done means CA and exam are both saved. It turns green with "All done" when every pupil is in.
     - **Each pupil shows a status:** Not started, Needs exam, Needs CA, Not saved yet, Check this (in red, with the reason), or Done ✓.

@@ -7,7 +7,18 @@ import { useState } from "react";
 // bank cards in a wallet, each showing its name and today's status, and "Show all" fans them out.
 // From tablet width they sit side by side. Photos come in step 9; until then, initials.
 
-export type FamilyCard = { id: string; name: string; initials: string; classLabel: string; status: React.ReactNode; href?: string };
+export type FamilyCard = {
+  id: string;
+  name: string;
+  initials: string;
+  classLabel: string;
+  status: React.ReactNode;
+  href?: string;
+  /** The child's approved photo (step 9), a short-lived private link. */
+  photo?: string | null;
+  /** For example "New photo waiting for the school". */
+  note?: string;
+};
 
 // Deep colours with white text (each at least 4.5:1): the school's colour, gold, blue and red.
 const DECKS = [
@@ -35,12 +46,17 @@ export function FamilyCards({ cards, label }: { cards: FamilyCard[]; label: stri
               <Link href={c.href} className="absolute inset-0 z-10 rounded-[26px]" aria-label={`${c.name}: academics and results`} />
             )}
             <div className="flex items-start gap-4 lg:flex-col lg:gap-3">
-              <span
-                aria-hidden
-                className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-white/20 font-display text-[20px] font-extrabold shadow-[inset_0_0_0_1px_rgb(255_255_255/0.35)]"
-              >
-                {c.initials}
-              </span>
+              {c.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.photo} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-[18px] object-cover shadow-[0_0_0_2px_rgb(255_255_255/0.6)]" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-white/20 font-display text-[20px] font-extrabold shadow-[inset_0_0_0_1px_rgb(255_255_255/0.35)]"
+                >
+                  {c.initials}
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-[21px] font-extrabold leading-tight [overflow-wrap:anywhere]">{c.name}</span>
                 <span className="mt-1.5 block">{c.status}</span>
@@ -48,6 +64,7 @@ export function FamilyCards({ cards, label }: { cards: FamilyCard[]; label: stri
                   {c.classLabel}
                   {c.href && <span aria-hidden> · Results and academics ›</span>}
                 </span>
+                {c.note && <span className="mt-1.5 block text-caption font-bold text-white">{c.note}</span>}
               </span>
             </div>
           </li>

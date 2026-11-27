@@ -289,6 +289,28 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **27 November 2026, step 8: academics and results (owner's answers the same day; built):**
+    - **Scores:** CA out of 40 plus exam out of 60. **Grades:** WAEC A1 to F9 for everyone, with remarks Excellent to Fail. Each school can change the split and the bands (Settings, Grading).
+    - **Who enters what:**
+      - Subject teachers enter scores only for their own subject in their own classes (from step 6), on a phone, saved as they go.
+      - The class teacher writes the comment and the **recommendation**. Wardwise suggests both from the scores: praise, the subjects below 50 that need help, and in third term "Promoted to JSS 2" or "Advised to repeat the class" below an average of 40. The teacher edits them.
+      - The proprietor or an admin writes the principal's comment.
+    - **Publishing:**
+      - The proprietor or an admin publishes a class or the whole school.
+      - The student and their parents see the result at the same moment, and parents with alerts on get "Samdeb: Ifeoma's First term result is ready" (push only, never SMS).
+      - Publishing is logged. After publishing, only the proprietor or an admin can correct a score, and each correction is logged.
+    - **The result shows:**
+      - each subject's CA, exam, total, grade, remark and position (equal totals share a place);
+      - the average, position in class, attendance from the gate records, comments and recommendation, and the next term's start date;
+      - an A4 PDF in the school's colours with logo and motto.
+    - **Before publishing:** parents and students see CA scores only (*assumed; the school can switch this off*), never the exam.
+    - **A subject teacher sees pupils' names only on their score sheet**, not the pupils' records, unless they lead the class.
+    - **Sample data** (`npm run demo:results`): invented First term scores for the sample families' classes, all published except the youngest child's class, which waits for its Mathematics exam scores, so the demo can show a teacher entering them and the proprietor publishing.
+  - **27 November 2026, ID card designs (owner, for later):**
+    - Today's card (Stage 5) carries the school's name in its colour, the student's photo or initials, name, class, admission number and the QR code, with return details on the back.
+    - **The owner wants schools to choose how their card looks:** a gallery of beautiful ready-made designs (different layouts, the school's colours, logo and motto), with a preview of the school's own students before printing, and later perhaps a simple editor for the school's own template.
+    - **Fixed in every design:** the QR code's size and quiet space (so the gate scanner always reads it), readable text, and nothing private beyond what the card already shows.
+    - **When (owner, same day): before the Samdeb demo.** New order: (8) academics and results; (9) photos by parents (their own photo, banner, children's photos); **(10) ID card designs**, after photos so the designs can show them; (11) demo rehearsal. The owner first chooses from 3–4 card designs, as with look D.
   - **27 November 2026, what parents will see next (owner):**
     - **Step 8, grades and results:** a parent taps a child to see their academics (scores by subject through the term). When the school publishes the term's results, the same results appear on the student's own portal and on the parent's, together, with a push alert "Results are ready". Nothing shows before the school publishes.
     - **Step 9, photos:** the parent adds their own profile photo and a banner picture on their portal, and their children's photos (the school approves a child's photo before it shows).

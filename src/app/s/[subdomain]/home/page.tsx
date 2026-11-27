@@ -555,6 +555,7 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
           name: c.full_name,
           initials: initials(c.full_name),
           classLabel: c.class_label ?? "Class not set yet",
+          href: `/children/${c.student_id}`,
           status: (
             <Pill tone={c.state === "in" ? (c.late ? "gold" : "brand") : c.state === "out" ? "blue" : "grey"}>
               {familyStatusText(c.state, c.first_in, c.last_out, c.late)}

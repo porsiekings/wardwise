@@ -300,6 +300,23 @@ export default async function globalSetup() {
   must(await admin.from("push_device").delete().in("school_id", [northId, southId]), "old push phones");
   // Step 7: each run starts with no chats (their messages go with them).
   must(await admin.from("chat").delete().in("school_id", [northId, southId]), "old chats");
+  // Step 8: Tayo Teacher teaches Mathematics in JSS 1A, and each run starts with no scores,
+  // comments or published results.
+  for (const table of ["result_release", "result_note", "score"]) {
+    must(await admin.from(table).delete().in("school_id", [northId, southId]), `old ${table}`);
+  }
+  {
+    let { data: maths } = await admin.from("subject").select("id").eq("school_id", northId).eq("name", "Mathematics").maybeSingle();
+    if (!maths) ({ data: maths } = await admin.from("subject").insert({ school_id: northId, name: "Mathematics" }).select("id").single());
+    const { data: tayo } = await admin.from("school_member").select("user_id").eq("school_id", northId).eq("email", "teacher@e2e-north.wardwise.test").single();
+    const { data: jss1a } = await admin.from("class").select("id, academic_year!inner(is_current)").eq("school_id", northId).eq("level", "jss1").eq("arm", "A").eq("academic_year.is_current", true).single();
+    if (maths && tayo && jss1a) {
+      await admin.from("teaching").upsert(
+        { school_id: northId, teacher_id: tayo.user_id, subject_id: maths.id, class_id: jss1a.id },
+        { onConflict: "teacher_id,subject_id,class_id", ignoreDuplicates: true },
+      );
+    }
+  }
   process.env.E2E_PARENT = JSON.stringify({
     name: "Setup Mother North",
     login: "0800 000 3001",

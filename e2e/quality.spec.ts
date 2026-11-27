@@ -48,6 +48,11 @@ const SCREENS: Screen[] = [
   { name: "staff-certificates", host: NORTH, path: ({ teacherId }) => `/people/${teacherId}/records`, as: "admin" },
   { name: "subjects", host: NORTH, path: () => "/settings/subjects", as: "admin" },
   { name: "my-profile", host: NORTH, path: () => "/profile", as: "teacher" },
+  // Step 7: chats.
+  { name: "chats-parent", host: NORTH, path: () => "/chats", as: "parent" },
+  { name: "chats-new-parent", host: NORTH, path: () => "/chats/new", as: "parent" },
+  { name: "chats-new-teacher", host: NORTH, path: () => "/chats/new", as: "teacher" },
+  { name: "chats-all", host: NORTH, path: () => "/chats?view=all", as: "admin" },
   { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
   // Stage 3: the public website (Version 4 design) and its editor.
   { name: "site-home", host: NORTH, path: () => "/" },

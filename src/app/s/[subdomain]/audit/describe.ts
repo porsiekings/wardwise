@@ -82,6 +82,9 @@ export function describe(e: Entry): string {
     case "staff_photo_removed":
       return e.actor_name && e.actor_name === e.target_name ? `${who} removed their photo` : `${who} removed ${them}'s photo`;
     // Step 6: staff profiles. Looking at someone's certificates is always written down.
+    // Step 7: the school read a chat between a family and a staff member (always written down).
+    case "chat_viewed":
+      return `${who} read the chat between ${e.details.guardian ?? "a parent"} and ${them}`;
     case "subjects_started":
       return `${who} added the usual subjects (${e.details.count ?? "several"})`;
     case "subject_added":

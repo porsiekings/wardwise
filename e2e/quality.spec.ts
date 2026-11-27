@@ -58,6 +58,10 @@ const SCREENS: Screen[] = [
   { name: "results-admin", host: NORTH, path: () => "/results", as: "admin" },
   { name: "grading", host: NORTH, path: () => "/settings/grading", as: "admin" },
   { name: "child-academics-parent", host: NORTH, path: ({ studentId }) => `/children/${studentId}`, as: "parent" },
+  // Step 9: photos by parents.
+  { name: "my-profile-parent", host: NORTH, path: () => "/my-profile", as: "parent" },
+  { name: "child-photo-parent", host: NORTH, path: ({ studentId }) => `/children/${studentId}/photo`, as: "parent" },
+  { name: "photos-to-approve", host: NORTH, path: () => "/students/photos", as: "admin" },
   { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
   // Stage 3: the public website (Version 4 design) and its editor.
   { name: "site-home", host: NORTH, path: () => "/" },

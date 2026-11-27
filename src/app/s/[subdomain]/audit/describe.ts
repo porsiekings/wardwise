@@ -165,6 +165,13 @@ export function describe(e: Entry): string {
       return `${who} edited ${them}'s details`;
     case "student_status_changed":
       return `${who} changed ${them}'s status${e.details.to ? ` to ${statusLabel[e.details.to as StudentStatus] ?? e.details.to}` : ""}`;
+    // Step 9: children's photos sent by parents.
+    case "photo_requested":
+      return `${who} sent a photo of ${them} for the school to check`;
+    case "photo_approved":
+      return `${who} approved the photo of ${them} sent by their parent`;
+    case "photo_rejected":
+      return `${who} turned down a photo of ${them}${e.details.reason ? ` (${e.details.reason})` : ""}`;
     case "student_photo_changed":
       return `${who} changed ${them}'s photo`;
     case "guardian_added":

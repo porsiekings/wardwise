@@ -87,7 +87,11 @@ function placesFor(me: Me) {
   if (me.role === "teacher")
     return { all: [HOME, CHATS, SCORES, MY_CLASS, RESULTS, REPORTS, PROFILE], bar: [HOME, CHATS, SCORES, MY_CLASS], barEnd: [], more: [RESULTS, REPORTS, PROFILE] };
   // Parents (step 7): Home and Chats, with a bottom bar on phones.
-  if (me.role === "parent") return { all: [HOME, CHATS], bar: [HOME, CHATS], barEnd: [], more: [] };
+  if (me.role === "parent") {
+    // Step 9: their own photo and banner.
+    const mine: Place = { key: "profile", href: "/my-profile", label: "My profile", Icon: PeopleIcon };
+    return { all: [HOME, CHATS, mine], bar: [HOME, CHATS, mine], barEnd: [], more: [] };
+  }
   return { all: [HOME], bar: [], barEnd: [], more: [] };
 }
 
@@ -142,6 +146,8 @@ export function SchoolShell({
   back,
   actions,
   hero,
+  banner,
+  lead,
   children,
 }: {
   school: PublicSchool;
@@ -157,6 +163,10 @@ export function SchoolShell({
   actions?: React.ReactNode;
   /** Extra things under the title, such as a search box. */
   hero?: React.ReactNode;
+  /** A parent's own banner picture behind the header (step 9), darkened so the white words stay readable. */
+  banner?: string | null;
+  /** Something beside the title, such as the parent's photo (step 9). */
+  lead?: React.ReactNode;
   children: React.ReactNode;
 }) {
   // The school times, calendar and message wording pages live under Settings in the menu.
@@ -262,7 +272,15 @@ export function SchoolShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* The coloured header with the page title. */}
-          <header className="app-hero app-hero-d on-brand relative overflow-hidden px-4 pb-24 pt-[calc(16px+env(safe-area-inset-top))] text-on-brand sm:px-6 lg:px-10 lg:pt-7">
+          <header className={`app-hero app-hero-d on-brand relative overflow-hidden px-4 pb-24 pt-[calc(16px+env(safe-area-inset-top))] text-on-brand sm:px-6 lg:px-10 lg:pt-7 ${banner ? "before:hidden after:hidden" : ""}`}>
+            {banner && (
+              <>
+                {/* A short-lived private link to the parent's own picture. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.66),rgb(0_0_0/0.6)_60%,rgb(0_0_0/0.68))]" />
+              </>
+            )}
             <div className={`relative z-10 mx-auto w-full ${width}`}>
               {/* Wraps on narrow phones, so header buttons never cover the school's name. */}
               <div className="flex min-h-12 flex-wrap items-center gap-3">
@@ -288,8 +306,13 @@ export function SchoolShell({
                   <ActionButton action={signOut} label="Sign out" pendingLabel="Signing out…" className={`${heroButtonClass} lg:hidden`} />
                 )}
               </div>
-              <h1 className="mt-5 font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere] [text-wrap:balance] sm:text-[40px] lg:text-[46px]">{title}</h1>
-              {subtitle && <div className="mt-2 text-body font-bold text-white/90">{subtitle}</div>}
+              <div className={lead ? "mt-5 flex items-center gap-4" : "mt-5"}>
+                {lead}
+                <div className="min-w-0 flex-1">
+                  <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere] [text-wrap:balance] sm:text-[40px] lg:text-[46px]">{title}</h1>
+                  {subtitle && <div className="mt-2 text-body font-bold text-white/90">{subtitle}</div>}
+                </div>
+              </div>
               {hero && <div className="mt-4">{hero}</div>}
             </div>
           </header>

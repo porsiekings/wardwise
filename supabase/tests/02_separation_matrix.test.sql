@@ -166,6 +166,12 @@ insert into public.result_note (school_id, term_id, student_id, teacher_comment)
 insert into public.result_release (school_id, term_id, class_id)
   select sc.school_id, sc.term_id, sc.class_id from public.score sc
   where sc.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Step 9: a photo of each school's student, sent by its parent and waiting for the school.
+insert into public.photo_request (school_id, student_id, guardian_id, requested_by, path)
+  select m.school_id, m2.student_id, m.guardian_id, m.user_id, m.school_id || '/requests/' || m2.student_id || '/00000000-0000-0000-0000-000000000000.webp'
+  from public.school_member m
+  join public.school_member m2 on m2.school_id = m.school_id and m2.role = 'student'
+  where m.role = 'parent' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 update public.class c set class_teacher_id = (
     select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');

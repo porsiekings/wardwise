@@ -18,6 +18,7 @@ import {
 } from "@/components/app";
 import { CountUp, LiveRefresh, Toast } from "@/components/app-client";
 import {
+  CameraIcon,
   ChatIcon,
   ClassesIcon,
   ClockIcon,
@@ -34,6 +35,7 @@ import { Bone, Loading } from "@/components/skeleton";
 import { cardClass, textButtonClass } from "@/components/ui";
 import Link from "next/link";
 import { isPeopleManager } from "@/lib/roles";
+import { signStaffPhotos, signStudentPhotos } from "@/lib/supabase/admin";
 import { classLabel, initials, type Level } from "@/lib/students";
 import { rateText } from "@/lib/attendance";
 import { absenceText, familyStatusText, lastScanText, type FamilyState } from "@/lib/today";
@@ -91,6 +93,31 @@ async function Home({
   // Gate officers go straight to scanning (FR-5.1).
   if (me.role === "gate_officer") redirect("/gate");
   const manager = isPeopleManager(me.role);
+  // Step 9: a parent's own banner behind the header and their photo beside the greeting.
+  let banner: string | null = null;
+  let lead: React.ReactNode = undefined;
+  if (me.role === "parent") {
+    const { data: row } = await supabase.from("school_member").select("banner_path").eq("user_id", me.user_id).maybeSingle();
+    const bannerPath = (row as { banner_path: string | null } | null)?.banner_path ?? null;
+    const links = await signStaffPhotos([me.photo_path, bannerPath].filter(Boolean) as string[]);
+    banner = bannerPath ? (links[bannerPath] ?? null) : null;
+    const photo = me.photo_path ? links[me.photo_path] : null;
+    lead = (
+      <Link href="/my-profile" className="relative shrink-0 rounded-full" aria-label={photo ? "Change your photo and banner" : "Add your photo and banner"}>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" width={64} height={64} className="h-16 w-16 rounded-full object-cover shadow-[0_0_0_3px_white]" />
+        ) : (
+          <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-white font-display text-[22px] font-extrabold text-brand">
+            {initials(me.full_name)}
+          </span>
+        )}
+        <span aria-hidden className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-cta text-ink shadow-[0_0_0_3px_white]">
+          <CameraIcon className="h-4 w-4" />
+        </span>
+      </Link>
+    );
+  }
 
   return (
     <SchoolShell
@@ -101,7 +128,10 @@ async function Home({
       title={greeting(firstName(me))}
       subtitle={todayInLagos()}
       hero={!me.photo_path && (manager || me.role === "teacher") ? <PhotoReminder /> : undefined}
+      banner={banner}
+      lead={lead}
     >
+      {query.saved === "banner" && <Toast message="Your banner is saved. Only you see it." />}
       {query.password === "changed" && <Toast message="Your new password is saved." />}
       {query.photo === "added" && <Toast message="Your photo is saved. Welcome to Wardwise." />}
       {query.photo === "saved" && <Toast message="Your photo is saved." />}
@@ -239,6 +269,9 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
   // Step 6: certificates of people who have left should be deleted.
   const { data: recordCounts } = await supabase.rpc("staff_record_counts");
   const leftWithRecords = ((recordCounts as { user_id: string; disabled: boolean }[] | null) ?? []).filter((r) => r.disabled);
+  // Step 9: children's photos sent by parents, waiting for the school.
+  const { data: photosWaiting } = await supabase.rpc("photo_requests_waiting");
+  const photoCount = ((photosWaiting as unknown[] | null) ?? []).length;
   const now = (overviewData as Overview[] | null)?.[0];
   const weeks = (weekData as { week_start: string; attended: number; late: number }[] | null) ?? [];
   const budget = (budgetData as { used: number; budget: number | null; level: string }[] | null)?.[0];
@@ -257,6 +290,9 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
   if (!s.has_year) todo.push({ title: "Set up the school year", detail: "Classes and students belong to it", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.classes === 0) todo.push({ title: "Add your classes", detail: "JSS 1 to SS 3, with their arms", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.students === 0) todo.push({ title: "Add your students", detail: "Import your register in one go", href: "/students/import", tone: "brand", Icon: UploadIcon });
+  if (photoCount > 0) {
+    todo.push({ title: "Photos to approve", detail: "Children's photos sent by their parents", href: "/students/photos", tone: "blue", Icon: CameraIcon, count: photoCount });
+  }
   if (leftWithRecords.length > 0) {
     todo.push({
       title: "Delete certificates of staff who left",
@@ -518,6 +554,14 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
       late: boolean;
     }[] | null) ?? [];
   const parent = me.role === "parent";
+  // Step 9: the children's approved photos, and whether a new one is waiting for the school.
+  const { data: photoRows } = await supabase.from("student").select("id, photo_path").in("id", family.map((c) => c.student_id));
+  const paths = new Map(((photoRows as { id: string; photo_path: string | null }[] | null) ?? []).map((r) => [r.id, r.photo_path]));
+  const childLinks = await signStudentPhotos([...paths.values()].filter(Boolean) as string[]);
+  const { data: waitingRows } = parent
+    ? await supabase.from("photo_request").select("student_id").eq("status", "waiting")
+    : { data: [] };
+  const waiting = new Set(((waitingRows as { student_id: string }[] | null) ?? []).map((r) => r.student_id));
   // Step 7: new chat messages for a parent.
   const { data: unreadData } = parent ? await supabase.rpc("chat_unread_count") : { data: 0 };
   const unread = Number(unreadData) || 0;
@@ -556,6 +600,8 @@ async function FamilyHome({ supabase, me }: { supabase: Client; me: Me }) {
           initials: initials(c.full_name),
           classLabel: c.class_label ?? "Class not set yet",
           href: `/children/${c.student_id}`,
+          photo: paths.get(c.student_id) ? (childLinks[paths.get(c.student_id)!] ?? null) : null,
+          note: waiting.has(c.student_id) ? "New photo waiting for the school" : undefined,
           status: (
             <Pill tone={c.state === "in" ? (c.late ? "gold" : "brand") : c.state === "out" ? "blue" : "grey"}>
               {familyStatusText(c.state, c.first_in, c.last_out, c.late)}

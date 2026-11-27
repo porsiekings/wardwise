@@ -302,7 +302,7 @@ export default async function globalSetup() {
   must(await admin.from("chat").delete().in("school_id", [northId, southId]), "old chats");
   // Step 8: Tayo Teacher teaches Mathematics in JSS 1A, and each run starts with no scores,
   // comments or published results.
-  for (const table of ["result_release", "result_note", "score"]) {
+  for (const table of ["result_release", "result_note", "score", "photo_request"]) {
     must(await admin.from(table).delete().in("school_id", [northId, southId]), `old ${table}`);
   }
   {
@@ -317,7 +317,9 @@ export default async function globalSetup() {
       );
     }
   }
+  const { data: tolu } = await admin.from("student").select("id").eq("school_id", northId).eq("admission_no", "NOR/0001").single();
   process.env.E2E_PARENT = JSON.stringify({
+    childId: (tolu as { id: string } | null)?.id,
     name: "Setup Mother North",
     login: "0800 000 3001",
     password: parentPassword,

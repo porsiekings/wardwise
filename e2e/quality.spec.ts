@@ -53,6 +53,11 @@ const SCREENS: Screen[] = [
   { name: "chats-new-parent", host: NORTH, path: () => "/chats/new", as: "parent" },
   { name: "chats-new-teacher", host: NORTH, path: () => "/chats/new", as: "teacher" },
   { name: "chats-all", host: NORTH, path: () => "/chats?view=all", as: "admin" },
+  // Step 8: academics and results.
+  { name: "scores-teacher", host: NORTH, path: () => "/scores", as: "teacher" },
+  { name: "results-admin", host: NORTH, path: () => "/results", as: "admin" },
+  { name: "grading", host: NORTH, path: () => "/settings/grading", as: "admin" },
+  { name: "child-academics-parent", host: NORTH, path: ({ studentId }) => `/children/${studentId}`, as: "parent" },
   { name: "school-audit-log", host: NORTH, path: () => "/audit", as: "admin" },
   // Stage 3: the public website (Version 4 design) and its editor.
   { name: "site-home", host: NORTH, path: () => "/" },
@@ -219,7 +224,8 @@ async function layoutProblems(page: Page) {
         if (inBar(a) !== inBar(b)) continue;
         // Cards stacked like a wallet (a parent's children, look D) overlap on purpose: each one's
         // top strip, with the name and today's status, stays in view.
-        if (a.parentElement === b.parentElement && a.parentElement?.hasAttribute("data-stack")) continue;
+        const stack = a.closest("[data-stack]");
+        if (stack && stack === b.closest("[data-stack]")) continue;
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
         const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);

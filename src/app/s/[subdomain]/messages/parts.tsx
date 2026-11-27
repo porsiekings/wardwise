@@ -29,6 +29,7 @@ export const KIND_LABEL: Record<string, string> = {
   absence: "Absence alert",
   test_alert: "Test alert",
   chat_reply: "Chat reply",
+  result_ready: "Result ready",
 };
 export const CHANNEL_LABEL: Record<MessageRow["channel"], string> = { push: "Push", whatsapp: "WhatsApp", sms: "SMS" };
 export const STATUS: Record<MessageRow["status"], { label: string; tone: Tone }> = {

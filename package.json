@@ -24,6 +24,7 @@
     "demo:students": "node --env-file=.env.local scripts/demo-students.mjs",
     "demo:profiles": "node --env-file=.env.local scripts/demo-profiles.mjs",
     "demo:chats": "node --env-file=.env.local scripts/demo-chats.mjs",
+    "demo:results": "node --env-file=.env.local scripts/demo-results.mjs",
     "push:keys": "node scripts/push-keys.mjs"
   },
   "dependencies": {

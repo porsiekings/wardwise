@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/action-button";
 import {
   CardIcon,
   ChartIcon,
+  EditIcon,
   ChatIcon,
   ChevronIcon,
   ClassesIcon,
@@ -46,7 +47,9 @@ export type ShellPage =
   | "website"
   | "audit"
   | "profile"
-  | "chats";
+  | "chats"
+  | "scores"
+  | "results";
 
 type Place = { key: ShellPage; href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode };
 
@@ -65,6 +68,8 @@ const SETTINGS: Place = { key: "settings", href: "/settings", label: "Settings",
 const MY_CLASS: Place = { key: "my-class", href: "/my-class", label: "My class", Icon: ClassesIcon };
 const PROFILE: Place = { key: "profile", href: "/profile", label: "My profile", Icon: PeopleIcon };
 const CHATS: Place = { key: "chats", href: "/chats", label: "Chats", Icon: ChatIcon };
+const SCORES: Place = { key: "scores", href: "/scores", label: "Scores", Icon: EditIcon };
+const RESULTS: Place = { key: "results", href: "/results", label: "Results", Icon: ChartIcon };
 
 /** Where each role can go. The database checks every page again; this only shapes the menus. */
 function placesFor(me: Me) {
@@ -72,13 +77,15 @@ function placesFor(me: Me) {
     return {
       // The laptop menu fits on one screen: the gate screen opens from Today and Home, and every
       // school setting (times, calendar, message wording) from Settings.
-      all: [HOME, CHATS, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
+      all: [HOME, CHATS, RESULTS, TODAY, REPORTS, MESSAGES, STUDENTS, CARDS, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
       bar: [HOME, STUDENTS],
       barEnd: [CARDS],
-      more: [CHATS, TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
+      more: [CHATS, RESULTS, TODAY, GATE, REPORTS, MESSAGES, CLASSES, PEOPLE, WEBSITE, AUDIT, SETTINGS, PROFILE],
     };
   }
-  if (me.role === "teacher") return { all: [HOME, CHATS, MY_CLASS, REPORTS, PROFILE], bar: [HOME, CHATS, MY_CLASS, REPORTS, PROFILE], barEnd: [], more: [] };
+  // Teachers (step 8): Scores in the bar; attendance reports, class results and their profile under More.
+  if (me.role === "teacher")
+    return { all: [HOME, CHATS, SCORES, MY_CLASS, RESULTS, REPORTS, PROFILE], bar: [HOME, CHATS, SCORES, MY_CLASS], barEnd: [], more: [RESULTS, REPORTS, PROFILE] };
   // Parents (step 7): Home and Chats, with a bottom bar on phones.
   if (me.role === "parent") return { all: [HOME, CHATS], bar: [HOME, CHATS], barEnd: [], more: [] };
   return { all: [HOME], bar: [], barEnd: [], more: [] };

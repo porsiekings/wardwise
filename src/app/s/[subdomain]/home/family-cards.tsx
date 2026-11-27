@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 // The children's cards on a parent's home (look D, 25 November 2026). On phones they stack like
 // bank cards in a wallet, each showing its name and today's status, and "Show all" fans them out.
 // From tablet width they sit side by side. Photos come in step 9; until then, initials.
 
-export type FamilyCard = { id: string; name: string; initials: string; classLabel: string; status: React.ReactNode };
+export type FamilyCard = { id: string; name: string; initials: string; classLabel: string; status: React.ReactNode; href?: string };
 
 // Deep colours with white text (each at least 4.5:1): the school's colour, gold, blue and red.
 const DECKS = [
@@ -29,6 +30,10 @@ export function FamilyCards({ cards, label }: { cards: FamilyCard[]; label: stri
               DECKS[i % DECKS.length]
             } ${i > 0 ? (stacked ? "-mt-[60px]" : "mt-3") : ""} ${stacked && i < cards.length - 1 ? "pb-[76px]" : ""}`}
           >
+            {/* The whole card opens the child's academics (step 8). */}
+            {c.href && (
+              <Link href={c.href} className="absolute inset-0 z-10 rounded-[26px]" aria-label={`${c.name}: academics and results`} />
+            )}
             <div className="flex items-start gap-4 lg:flex-col lg:gap-3">
               <span
                 aria-hidden
@@ -39,7 +44,10 @@ export function FamilyCards({ cards, label }: { cards: FamilyCard[]; label: stri
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-[21px] font-extrabold leading-tight [overflow-wrap:anywhere]">{c.name}</span>
                 <span className="mt-1.5 block">{c.status}</span>
-                <span className="mt-1.5 block text-caption font-bold text-white">{c.classLabel}</span>
+                <span className="mt-1.5 block text-caption font-bold text-white">
+                  {c.classLabel}
+                  {c.href && <span aria-hidden> · Results and academics ›</span>}
+                </span>
               </span>
             </div>
           </li>

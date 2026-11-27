@@ -150,6 +150,22 @@ insert into public.chat_message (school_id, chat_id, sender_id, body)
 insert into public.chat_read (school_id, chat_id, user_id)
   select c.school_id, c.id, c.staff_id from public.chat c
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Step 8: grading, a score, a note and a published result for each school.
+insert into public.grading (school_id) values
+  ('00000000-0000-0000-0000-0000000000aa'), ('00000000-0000-0000-0000-0000000000bb');
+insert into public.score (school_id, term_id, class_id, subject_id, student_id, ca, exam)
+  select t.school_id, t.id,
+         case t.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a002'::uuid else '00000000-0000-0000-0000-00000000b002'::uuid end,
+         case t.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a006'::uuid else '00000000-0000-0000-0000-00000000b006'::uuid end,
+         case t.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a003'::uuid else '00000000-0000-0000-0000-00000000b003'::uuid end,
+         30, 50
+  from public.term t where t.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+insert into public.result_note (school_id, term_id, student_id, teacher_comment)
+  select sc.school_id, sc.term_id, sc.student_id, 'Fixture' from public.score sc
+  where sc.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+insert into public.result_release (school_id, term_id, class_id)
+  select sc.school_id, sc.term_id, sc.class_id from public.score sc
+  where sc.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 update public.class c set class_teacher_id = (
     select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');

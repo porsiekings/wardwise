@@ -39,6 +39,9 @@ export type Entry = {
     subject?: string;
     was?: string;
     classes?: string;
+    term?: string;
+    ca?: number;
+    exam?: number;
   };
 };
 
@@ -82,6 +85,13 @@ export function describe(e: Entry): string {
     case "staff_photo_removed":
       return e.actor_name && e.actor_name === e.target_name ? `${who} removed their photo` : `${who} removed ${them}'s photo`;
     // Step 6: staff profiles. Looking at someone's certificates is always written down.
+    // Step 8: results.
+    case "results_published":
+      return `${who} published the ${e.details.term ?? ""} term result${e.details.count === 1 ? "" : "s"} for ${e.details.classes ?? "classes"}`.replace("the  term", "the term");
+    case "score_corrected":
+      return `${who} corrected ${them}'s ${e.details.subject ?? ""} score after the result was published`.replace("'s  score", "'s score");
+    case "grading_changed":
+      return `${who} changed the grading (CA ${e.details.ca ?? "?"}, exam ${e.details.exam ?? "?"})`;
     // Step 7: the school read a chat between a family and a staff member (always written down).
     case "chat_viewed":
       return `${who} read the chat between ${e.details.guardian ?? "a parent"} and ${them}`;

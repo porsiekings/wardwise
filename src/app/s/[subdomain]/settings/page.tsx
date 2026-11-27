@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { IconTile, Row, RowList, SectionTitle } from "@/components/app";
-import { CalendarIcon, ChatIcon, ClassesIcon, ClockIcon, EditIcon, ShieldIcon } from "@/components/icons";
+import { CalendarIcon, ChartIcon, ChatIcon, ClassesIcon, ClockIcon, EditIcon, ShieldIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
 import { dayText } from "@/lib/attendance";
@@ -103,6 +103,12 @@ async function Settings({
           lead={<IconTile tone="purple"><ClassesIcon /></IconTile>}
           title="School year and classes"
           detail={year ? `${year.name} · ${classes} ${classes === 1 ? "class" : "classes"}` : "Not set up yet"}
+        />
+        <Row
+          href="/settings/grading"
+          lead={<IconTile tone="blue"><ChartIcon /></IconTile>}
+          title="Grading"
+          detail="CA and exam split, grades A1 to F9, positions"
         />
         <Row
           href="/settings/subjects"

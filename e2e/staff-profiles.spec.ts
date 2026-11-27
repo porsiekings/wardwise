@@ -14,6 +14,8 @@ test.describe.serial("staff profiles", () => {
     // The subject list.
     await page.goto(at(NORTH, "/settings/subjects"));
     const start = page.getByRole("button", { name: "Start with the usual subjects" });
+    // Wait for the page: either the empty list's Start button, or the list's heading ("28 subjects").
+    await expect(start.or(page.getByRole("heading", { level: 2, name: /^\d+ subjects?$/ }))).toBeVisible();
     if (await start.isVisible()) {
       await start.click();
       await expect(page.getByRole("status").filter({ hasText: "subjects added" })).toBeVisible();

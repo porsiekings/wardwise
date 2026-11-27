@@ -25,13 +25,24 @@ function scoreValue(raw: FormDataEntryValue | null): number | null | "bad" {
   return Number(text.replace(",", "."));
 }
 
-export async function saveScore(term: string, subject: string, klass: string, student: string, _prev: ResultState, form: FormData): Promise<ResultState> {
-  const ca = scoreValue(form.get("ca"));
-  const exam = scoreValue(form.get("exam"));
-  if (ca === "bad" || exam === "bad") return { error: "Use numbers only, for example 32 or 32.5." };
+export type ScoreInput = { student: string; ca: string; exam: string };
+export type SheetState = { error?: string; failed?: Record<string, string>; saved?: number };
+
+/** Saves every changed pupil on the score sheet at once. Each problem is reported against its pupil. */
+export async function saveScores(term: string, subject: string, klass: string, rows: ScoreInput[]): Promise<SheetState> {
   const supabase = await createSessionClient();
-  const { error } = await supabase.rpc("score_set", { p_term: term, p_subject: subject, p_class: klass, p_student: student, p_ca: ca, p_exam: exam });
-  if (error) return { error: explain(error) };
+  const failed: Record<string, string> = {};
+  for (const r of rows) {
+    const ca = scoreValue(r.ca);
+    const exam = scoreValue(r.exam);
+    if (ca === "bad" || exam === "bad") {
+      failed[r.student] = "Use numbers only, for example 32 or 32.5.";
+      continue;
+    }
+    const { error } = await supabase.rpc("score_set", { p_term: term, p_subject: subject, p_class: klass, p_student: r.student, p_ca: ca, p_exam: exam });
+    if (error) failed[r.student] = explain(error);
+  }
+  if (Object.keys(failed).length) return { failed, error: "Some scores didn't save. They're marked in red below." };
   return { saved: Date.now() };
 }
 

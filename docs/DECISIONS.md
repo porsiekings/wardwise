@@ -289,6 +289,11 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
     - Pushes are free, so they **don't count against the monthly message limit**. Push services don't confirm delivery, so a push shows as **Sent**, not Delivered.
     - Turning alerts on and off is in the activity log. The phones' push addresses are visible only to that parent (and the server's sender).
     - The push keys live in `.env.local` and Vercel, never in Git (`npm run push:keys` makes the online ones). The app now has proper Wardwise icons for "Add to home screen".
+  - **27 November 2026, the score sheet redesigned (owner: "how will I know they're all done? Where is the button?"):**
+    - **A progress bar at the top:** "3 of 5 pupils done", where done means CA and exam are both saved. It turns green with "All done" when every pupil is in.
+    - **Each pupil shows a status:** Not started, Needs exam, Needs CA, Not saved yet, Check this (in red, with the reason), or Done ✓.
+    - **One big Save button** stays at the bottom of the screen and says what it will do: "Save 2 pupils". It replaces the earlier save-when-you-move-on and the small text link. Scores over the maximum must be fixed before saving.
+    - Leaving the page with unsaved scores asks first.
   - **27 November 2026, step 8: academics and results (owner's answers the same day; built):**
     - **Scores:** CA out of 40 plus exam out of 60. **Grades:** WAEC A1 to F9 for everyone, with remarks Excellent to Fail. Each school can change the split and the bands (Settings, Grading).
     - **Who enters what:**

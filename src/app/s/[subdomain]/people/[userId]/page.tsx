@@ -1,8 +1,15 @@
-import { Toast } from "@/components/app-client";
+import { IconTile, Pill, Row, RowList, SectionTitle } from "@/components/app";
+import { Sheet, Toast } from "@/components/app-client";
+import { ActionButton } from "@/components/action-button";
+import { ClassesIcon, PlusIcon, ShieldIcon } from "@/components/icons";
+import { classLabel, type Level } from "@/lib/students";
+import { groupTeaching, type TeachingRow } from "@/lib/teaching";
+import { removeTeaching } from "../profile-actions";
+import { TeachingForm } from "../profile-forms";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bone, FormSkeleton, Loading } from "@/components/skeleton";
-import { cardClass } from "@/components/ui";
+import { cardClass, chipButtonClass, dangerButtonClass } from "@/components/ui";
 import { formatPhone } from "@/lib/login-id";
 import { isFamilyRole, isPeopleManager, manageableRoles, roleLabel, staffRolesFor } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
@@ -20,6 +27,8 @@ const savedMessages: Record<string, string> = {
   two_step: "Their two-step sign-in is reset. They'll set it up again next time they sign in.",
   photo: "Their photo is saved.",
   photo_removed: "Their photo is removed.",
+  teaching: "Subjects saved.",
+  teaching_removed: "That subject is taken away from them.",
 };
 
 export default function PersonPage(props: PageProps<"/s/[subdomain]/people/[userId]">) {
@@ -68,6 +77,9 @@ async function PersonDetails({
   const { data: twoStepOn } = usesTwoStep
     ? await supabase.rpc("people_two_step_status", { p_user_id: person.user_id })
     : { data: false };
+  // Step 6: the profile. Managers change it for themselves and anyone whose role they manage.
+  const canEditProfile = staff && (person.user_id === me.user_id || roles.includes(person.role));
+  const profile = staff ? await loadProfile(supabase, person.user_id) : null;
 
   return (
     <SchoolShell school={school} me={me} current="people" title={`${person.full_name}`} back={{ href: "/people", label: "Back to people" }}>
@@ -113,6 +125,101 @@ async function PersonDetails({
         )}
       </dl>
 
+      {profile && (
+        <>
+          {profile.leads.length > 0 && (
+            <>
+              <SectionTitle>Class teacher of</SectionTitle>
+              <div className={`${cardClass} flex flex-wrap gap-2`}>
+                {profile.leads.map((c) => (
+                  <Pill key={c} tone="brand">
+                    {c}
+                  </Pill>
+                ))}
+              </div>
+            </>
+          )}
+
+          <SectionTitle
+            action={
+              canEditProfile && profile.subjects.length > 0 && profile.classes.length > 0 ? (
+                <Sheet label="Assign a subject" title={`Give ${person.full_name} a subject`} triggerClass={chipButtonClass} icon={<PlusIcon className="h-4 w-4" />}>
+                  <TeachingForm teacherId={person.user_id} subjects={profile.subjects} classes={profile.classes} />
+                </Sheet>
+              ) : undefined
+            }
+          >
+            Teaches
+          </SectionTitle>
+          {profile.teaching.length === 0 ? (
+            <p className={`${cardClass} text-body text-ink-muted`}>
+              {!canEditProfile
+                ? "No subjects given yet."
+                : profile.subjects.length === 0
+                  ? "No subjects yet. First set up the school's subjects in Settings, then give them theirs here."
+                  : profile.classes.length === 0
+                    ? "Set up this year's classes first (Settings, School year and classes)."
+                    : "No subjects yet. Tap Assign a subject to give them one, with the classes they teach it in."}
+            </p>
+          ) : (
+            <RowList>
+              {profile.teaching.map((t) => (
+                <Row
+                  key={t.subjectId}
+                  lead={
+                    <IconTile tone="gold">
+                      <ClassesIcon />
+                    </IconTile>
+                  }
+                  title={t.subject}
+                  detail={t.classes.join(", ")}
+                  trail={
+                    canEditProfile ? (
+                      <Sheet label="Change" title={`${t.subject}: classes`} triggerClass={chipButtonClass}>
+                        <TeachingForm
+                          teacherId={person.user_id}
+                          subjects={profile.subjects}
+                          classes={profile.classes}
+                          subject={{ id: t.subjectId, name: t.subject }}
+                          chosen={t.classIds}
+                        />
+                        <div className="mt-6 border-t border-line pt-5">
+                          <ActionButton
+                            action={removeTeaching.bind(null, person.user_id, t.subjectId)}
+                            label={`Take ${t.subject} away from them`}
+                            pendingLabel="Removing…"
+                            className={dangerButtonClass}
+                          />
+                        </div>
+                      </Sheet>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </RowList>
+          )}
+
+          {canEditProfile && (
+            <>
+              <SectionTitle>Certificates and qualifications</SectionTitle>
+              <RowList>
+                <Row
+                  href={`/people/${person.user_id}/records`}
+                  lead={
+                    <IconTile tone="purple">
+                      <ShieldIcon />
+                    </IconTile>
+                  }
+                  title={profile.records ? `${profile.records} on file` : "None added yet"}
+                  detail="Private: only the proprietor and admins. Every look is recorded in the audit log."
+                />
+              </RowList>
+            </>
+          )}
+          <div className="mt-6" />
+        </>
+      )}
+
       {canManage ? (
         // A parent's or student's role never changes; their record is on the Students pages.
         <PersonControls
@@ -129,4 +236,36 @@ async function PersonDetails({
       )}
     </SchoolShell>
   );
+}
+
+type Client = Awaited<ReturnType<typeof requireMember>>["supabase"];
+
+/** The profile: classes they lead, what they teach, and how many certificates are on file (no titles, nothing logged). */
+async function loadProfile(supabase: Client, userId: string) {
+  const { data: year } = await supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle();
+  const [{ data: classRows }, { data: subjectRows }, { data: teachingRows }, { data: counts }] = await Promise.all([
+    year
+      ? supabase.from("class").select("id, level, arm, class_teacher_id").eq("academic_year_id", year.id).order("level").order("arm")
+      : Promise.resolve({ data: [] }),
+    supabase.from("subject").select("id, name").order("name"),
+    supabase.from("teaching").select("subject_id, class_id").eq("teacher_id", userId),
+    supabase.rpc("staff_record_counts"),
+  ]);
+  const classes = (classRows as { id: string; level: Level; arm: string; class_teacher_id: string | null }[] | null) ?? [];
+  const subjects = (subjectRows as { id: string; name: string }[] | null) ?? [];
+  const byClass = new Map(classes.map((c) => [c.id, c]));
+  const byName = new Map(subjects.map((s) => [s.id, s.name]));
+  const rows: TeachingRow[] = ((teachingRows as { subject_id: string; class_id: string }[] | null) ?? [])
+    .filter((t) => byClass.has(t.class_id) && byName.has(t.subject_id))
+    .map((t) => {
+      const c = byClass.get(t.class_id)!;
+      return { subject_id: t.subject_id, subject: byName.get(t.subject_id)!, class_id: t.class_id, level: c.level, arm: c.arm };
+    });
+  return {
+    leads: classes.filter((c) => c.class_teacher_id === userId).map((c) => classLabel(c.level, c.arm)),
+    classes: classes.map((c) => ({ id: c.id, label: classLabel(c.level, c.arm) })),
+    subjects,
+    teaching: groupTeaching(rows),
+    records: ((counts as { user_id: string; records: number }[] | null) ?? []).find((c) => c.user_id === userId)?.records ?? 0,
+  };
 }

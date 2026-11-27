@@ -41,6 +41,7 @@ import { lagosToday } from "../reports/report-query";
 import { describe, ENTRY_COLUMNS, kindOf, type Entry } from "../audit/describe";
 import { KIND } from "../audit/kinds";
 import { requireMember, schoolOrNotFound, type Me } from "../member";
+import { groupTeaching } from "@/lib/teaching";
 import { FamilyCards } from "./family-cards";
 import { PushCard } from "./push-card";
 import { PhotoReminder } from "../your-photo/reminder";
@@ -235,6 +236,9 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
     supabase.rpc("today_overview"),
     supabase.rpc("attendance_weekly", { p_from: fourWeeksAgo.toISOString().slice(0, 10), p_to: today, p_class_id: null }),
   ]);
+  // Step 6: certificates of people who have left should be deleted.
+  const { data: recordCounts } = await supabase.rpc("staff_record_counts");
+  const leftWithRecords = ((recordCounts as { user_id: string; disabled: boolean }[] | null) ?? []).filter((r) => r.disabled);
   const now = (overviewData as Overview[] | null)?.[0];
   const weeks = (weekData as { week_start: string; attended: number; late: number }[] | null) ?? [];
   const budget = (budgetData as { used: number; budget: number | null; level: string }[] | null)?.[0];
@@ -253,6 +257,16 @@ async function ManagerHome({ supabase }: { supabase: Client }) {
   if (!s.has_year) todo.push({ title: "Set up the school year", detail: "Classes and students belong to it", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.classes === 0) todo.push({ title: "Add your classes", detail: "JSS 1 to SS 3, with their arms", href: "/classes", tone: "blue", Icon: ClassesIcon });
   else if (s.students === 0) todo.push({ title: "Add your students", detail: "Import your register in one go", href: "/students/import", tone: "brand", Icon: UploadIcon });
+  if (leftWithRecords.length > 0) {
+    todo.push({
+      title: "Delete certificates of staff who left",
+      detail: `${plural(leftWithRecords.length, "Someone who has left still has", "People who have left still have")} certificates stored`,
+      href: leftWithRecords.length === 1 ? `/people/${leftWithRecords[0].user_id}/records` : "/people",
+      tone: "red",
+      Icon: ShieldIcon,
+      count: leftWithRecords.length,
+    });
+  }
   if (!gateReady) todo.push({ title: "Set the school times", detail: "The gate needs them to mark late arrivals", href: "/settings/times", tone: "gold", Icon: ClockIcon });
   if (budget && (budget.level === "near" || budget.level === "reached")) {
     todo.push({
@@ -386,14 +400,28 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
   const { data: todayRows } = classes.length ? await supabase.rpc("my_class_today") : { data: [] };
   const today = (todayRows as { student_id: string; full_name: string; class_label: string | null; state: FamilyState; first_in: string | null; last_out: string | null; late: boolean; school_day: boolean }[] | null) ?? [];
   const notIn = today.filter((t) => t.state === "none");
+  const teaching = await myTeaching(supabase, me.user_id);
+  const youTeach = teaching.length > 0 && (
+    <>
+      <SectionTitle action={<Link href="/profile" className={textButtonClass}>My profile</Link>}>You teach</SectionTitle>
+      <RowList>
+        {teaching.map((t) => (
+          <Row key={t.subjectId} lead={<IconTile tone="gold"><ClassesIcon /></IconTile>} title={t.subject} detail={t.classes.join(", ")} />
+        ))}
+      </RowList>
+    </>
+  );
 
   if (classes.length === 0) {
     return (
-      <div className={cardClass}>
-        <EmptyState title="No class yet" icon={<ClassesIcon />}>
-          Your school admin chooses class teachers on the Classes page.
-        </EmptyState>
-      </div>
+      <>
+        <div className={cardClass}>
+          <EmptyState title="No class of your own" icon={<ClassesIcon />}>
+            Your school admin chooses class teachers on the Classes page.
+          </EmptyState>
+        </div>
+        {youTeach}
+      </>
     );
   }
   return (
@@ -449,7 +477,27 @@ async function TeacherHome({ supabase, me }: { supabase: Client; me: Me }) {
       <RowList className="mt-3">
         <Row href="/my-class" lead={<IconTile tone="brand"><StudentsIcon /></IconTile>} title="See the class list" detail="Names and photos" />
       </RowList>
+      {youTeach}
     </>
+  );
+}
+
+/** What this teacher teaches, in this school year: "Mathematics: JSS 1A, JSS 1B" (step 6). */
+async function myTeaching(supabase: Client, userId: string) {
+  const [{ data: rows }, { data: subjects }, { data: classRows }] = await Promise.all([
+    supabase.from("teaching").select("subject_id, class_id").eq("teacher_id", userId),
+    supabase.from("subject").select("id, name"),
+    supabase.from("class").select("id, level, arm, academic_year!inner(is_current)").eq("academic_year.is_current", true),
+  ]);
+  const byClass = new Map(((classRows as { id: string; level: Level; arm: string }[] | null) ?? []).map((c) => [c.id, c]));
+  const byName = new Map(((subjects as { id: string; name: string }[] | null) ?? []).map((x) => [x.id, x.name]));
+  return groupTeaching(
+    ((rows as { subject_id: string; class_id: string }[] | null) ?? [])
+      .filter((t) => byClass.has(t.class_id) && byName.has(t.subject_id))
+      .map((t) => {
+        const c = byClass.get(t.class_id)!;
+        return { subject_id: t.subject_id, subject: byName.get(t.subject_id)!, class_id: t.class_id, level: c.level, arm: c.arm };
+      }),
   );
 }
 

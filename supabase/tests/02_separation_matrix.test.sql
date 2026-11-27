@@ -123,6 +123,19 @@ insert into public.push_device (school_id, user_id, guardian_id, endpoint, p256d
   select m.school_id, m.user_id, m.guardian_id, 'https://push.practice.test/' || m.user_id, repeat('B', 87), repeat('a', 22), 'Fixture'
   from public.school_member m
   where m.role = 'parent' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+-- Step 6: subjects, who teaches what, and certificates.
+insert into public.subject (id, school_id, name) values
+  ('00000000-0000-0000-0000-00000000a006', '00000000-0000-0000-0000-0000000000aa', 'Fixture A'),
+  ('00000000-0000-0000-0000-00000000b006', '00000000-0000-0000-0000-0000000000bb', 'Fixture B');
+insert into public.teaching (school_id, teacher_id, subject_id, class_id)
+  select m.school_id, m.user_id,
+         case m.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a006'::uuid else '00000000-0000-0000-0000-00000000b006'::uuid end,
+         case m.school_id when '00000000-0000-0000-0000-0000000000aa' then '00000000-0000-0000-0000-00000000a002'::uuid else '00000000-0000-0000-0000-00000000b002'::uuid end
+  from public.school_member m
+  where m.role = 'teacher' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
+insert into public.staff_record (school_id, user_id, kind, title)
+  select m.school_id, m.user_id, 'teaching', 'Fixture certificate' from public.school_member m
+  where m.role = 'teacher' and m.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');
 update public.class c set class_teacher_id = (
     select user_id from public.school_member m where m.school_id = c.school_id and m.role = 'teacher')
   where c.school_id in ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb');

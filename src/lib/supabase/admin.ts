@@ -57,6 +57,21 @@ export async function signStaffPhotos(paths: string[]): Promise<Record<string, s
   return signPhotos("staff-photos", paths);
 }
 
+/**
+ * Staff certificates (step 6): a two-minute link to one document. Call only with a path that
+ * staff_record_file() returned, which has already checked the person may open it and logged it.
+ */
+export async function signStaffRecord(path: string): Promise<string | null> {
+  const { data } = await adminClient().storage.from("staff-records").createSignedUrl(path, 120);
+  return data?.signedUrl ?? null;
+}
+
+/** Deletes certificate documents whose records the database has just removed (paths it returned). */
+export async function removeStaffRecordFiles(paths: string[]) {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (unique.length) await adminClient().storage.from("staff-records").remove(unique);
+}
+
 async function signPhotos(bucket: string, paths: string[]): Promise<Record<string, string>> {
   const unique = [...new Set(paths.filter(Boolean))];
   if (!unique.length) return {};

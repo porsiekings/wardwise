@@ -18,21 +18,25 @@ test.describe.serial("results", () => {
 
     await page.getByLabel(`${TOLU}: CA out of 40`).fill("35");
     await page.getByLabel(`${TOLU}: exam out of 60`).fill("45");
-    await page.getByLabel(`${TOLU}: exam out of 60`).blur();
     const row = page.getByRole("listitem").filter({ hasText: TOLU });
     await expect(row).toContainText("80");
     await expect(row).toContainText("A1");
-    // Saved for real: the scores are still there after reloading the page.
-    await expect(async () => {
-      await page.reload();
-      await expect(page.getByLabel(`${TOLU}: CA out of 40`)).toHaveValue("35", { timeout: 2000 });
-      await expect(page.getByLabel(`${TOLU}: exam out of 60`)).toHaveValue("45", { timeout: 2000 });
-    }).toPass({ timeout: 20_000 });
 
-    // Too high is caught before saving.
+    // Too high is caught before saving, and Save waits until it's fixed.
     await page.getByLabel(`${TOLU}: CA out of 40`).fill("41");
-    await expect(row).toContainText("CA is out of 40 and the exam out of 60.");
+    await expect(row).toContainText("CA must be 0 to 40.");
     await page.getByLabel(`${TOLU}: CA out of 40`).fill("35");
+
+    // One big Save button; then the pupil is Done and the progress says so.
+    const save = page.getByRole("button", { name: /^Save (1 pupil|scores)$/ });
+    if (await save.isEnabled()) await save.click();
+    await expect(page.getByText(/All saved ✓/)).toBeVisible();
+    await expect(row).toContainText("Done ✓");
+    await expect(page.getByRole("region", { name: "Progress" })).toContainText(/All done|of \d+ pupils done/);
+    // Saved for real: still there after reloading.
+    await page.reload();
+    await expect(page.getByLabel(`${TOLU}: CA out of 40`)).toHaveValue("35");
+    await expect(page.getByLabel(`${TOLU}: exam out of 60`)).toHaveValue("45");
   });
 
   test("the class teacher writes Tolu's comment", async ({ page }) => {

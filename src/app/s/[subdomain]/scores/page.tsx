@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, Pill, SectionTitle } from "@/components/app";
+import { EmptyState } from "@/components/app";
 import { ClassesIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass, inputClass, primaryButtonClass } from "@/components/ui";
@@ -10,7 +10,7 @@ import { classLabel, type Level } from "@/lib/students";
 import { lagosToday } from "../reports/report-query";
 import { requireMember, schoolOrNotFound } from "../member";
 import { currentTerms, loadGrading, pickTerm } from "../results/data";
-import { ScoreRow } from "../results/result-forms";
+import { ScoreSheet } from "../results/score-sheet";
 import { SchoolShell } from "../school-shell";
 
 // Scores (step 8): a subject teacher enters CA and exam for their own subject in their own class.
@@ -125,7 +125,6 @@ async function Scores({
   const scores = new Map(rows.map((r) => [r.student_id, r]));
   const published = !!released;
   const locked = published && !manager;
-  const entered = pupils.filter((p) => scores.get(p.id)?.ca != null && scores.get(p.id)?.exam != null).length;
 
   return (
     <SchoolShell
@@ -136,9 +135,6 @@ async function Scores({
       subtitle={`${pair.subject}, ${pair.label}, ${termName(term.number)}`}
       hero={picker}
     >
-      <SectionTitle action={<Pill tone={published ? "blue" : entered === pupils.length && pupils.length ? "brand" : "gold"}>{published ? "Published" : `${entered} of ${pupils.length} done`}</Pill>}>
-        {`CA out of ${grading.ca_max}, exam out of ${grading.exam_max}`}
-      </SectionTitle>
       {locked && (
         <p className={`${cardClass} mb-3 text-body`}>This result is published. To correct a score, ask the proprietor or a school admin.</p>
       )}
@@ -152,34 +148,19 @@ async function Scores({
           </EmptyState>
         </div>
       ) : (
-        <section aria-label="Score sheet" className={`${cardClass} p-1.5`}>
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] gap-2 px-3 pb-1 pt-3 text-caption font-bold text-ink-muted sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]" aria-hidden>
-            <span className="hidden sm:block">Pupil</span>
-            <span className="text-center">CA /{grading.ca_max}</span>
-            <span className="text-center">Exam /{grading.exam_max}</span>
-            <span className="text-center">Total</span>
-          </div>
-          <ul>
-            {pupils.map((p) => (
-              <ScoreRow
-                key={`${term.id}-${pair.subject_id}-${p.id}`}
-                term={term.id}
-                subject={pair.subject_id}
-                klass={pair.class_id}
-                student={p.id}
-                name={p.full_name}
-                ca={scores.get(p.id)?.ca ?? null}
-                exam={scores.get(p.id)?.exam ?? null}
-                caMax={grading.ca_max}
-                examMax={grading.exam_max}
-                bands={grading.bands}
-                locked={locked}
-              />
-            ))}
-          </ul>
-        </section>
+        <ScoreSheet
+          key={`${term.id}-${pair.subject_id}-${pair.class_id}`}
+          term={term.id}
+          subject={pair.subject_id}
+          klass={pair.class_id}
+          pupils={pupils.map((p) => ({ id: p.id, name: p.full_name, ca: scores.get(p.id)?.ca ?? null, exam: scores.get(p.id)?.exam ?? null }))}
+          caMax={grading.ca_max}
+          examMax={grading.exam_max}
+          bands={grading.bands}
+          locked={locked}
+        />
       )}
-      <p className="mt-3 px-1 text-caption text-ink-muted">Each pupil is saved when you move on to the next. Leave a box empty if there&apos;s no score yet.</p>
+      <p className="mt-3 px-1 text-caption text-ink-muted">Type the scores, then tap Save. Leave a box empty if there&apos;s no score yet.</p>
     </SchoolShell>
   );
 }

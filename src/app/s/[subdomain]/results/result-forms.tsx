@@ -1,129 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { Field } from "@/components/field";
 import { chipButtonClass, errorClass, inputClass, primaryButtonClass } from "@/components/ui";
 import { useGoTo } from "@/components/use-go-to";
-import { bandFor, type Band } from "@/lib/grading";
-import { saveGrading, saveNote, saveScore, type ResultState } from "./actions";
+import { type Band } from "@/lib/grading";
+import { saveGrading, saveNote, type ResultState } from "./actions";
 
 // Forms for academics and results (step 8).
-
-const boxClass =
-  "block h-12 w-full min-w-0 rounded-[12px] border-2 border-line-strong bg-surface px-2 text-center text-[18px] font-bold tabular-nums text-ink hover:border-ink focus:border-ink disabled:bg-surface-sunk disabled:text-ink-muted";
-
-/**
- * One pupil's row on the score sheet: CA and exam boxes, with the total and grade shown at once.
- * Leaving the pupil's row saves it, so a teacher can go down the list without pressing anything.
- */
-export function ScoreRow({
-  term,
-  subject,
-  klass,
-  student,
-  name,
-  ca,
-  exam,
-  caMax,
-  examMax,
-  bands,
-  locked,
-}: {
-  term: string;
-  subject: string;
-  klass: string;
-  student: string;
-  name: string;
-  ca: number | null;
-  exam: number | null;
-  caMax: number;
-  examMax: number;
-  bands: Band[];
-  locked: boolean;
-}) {
-  const [state, action, pending] = useActionState<ResultState, FormData>(saveScore.bind(null, term, subject, klass, student), {});
-  const form = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState({ ca: ca === null ? "" : String(ca), exam: exam === null ? "" : String(exam) });
-  const [savedValues, setSavedValues] = useState(values);
-  const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
-  const caN = num(values.ca);
-  const examN = num(values.exam);
-  const total = caN === null && examN === null ? null : (caN ?? 0) + (examN ?? 0);
-  const band = total === null || Number.isNaN(total) ? undefined : bandFor(bands, total);
-  const tooHigh = (caN ?? 0) > caMax || (examN ?? 0) > examMax;
-  const changed = values.ca !== savedValues.ca || values.exam !== savedValues.exam;
-
-  function saveIfChanged() {
-    if (locked || tooHigh || !(changed || state.error)) return;
-    setSavedValues(values);
-    form.current?.requestSubmit();
-  }
-
-  const id = `s-${student}`;
-  return (
-    <li className="border-t border-line px-3 py-3 first:border-0">
-      {/* Phones: the name on its own line, then CA, exam and total. Wider: one line. */}
-      <form
-        ref={form}
-        action={action}
-        // Save once, when focus leaves this pupil's row (not when moving from CA to Exam), so both
-        // scores go together and a second save can't overtake the first.
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) saveIfChanged();
-        }}
-        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]"
-      >
-        <span id={`${id}-name`} className="col-span-3 min-w-0 font-bold leading-snug [overflow-wrap:anywhere] sm:col-span-1">
-          {name}
-        </span>
-        <input
-          name="ca"
-          aria-label={`${name}: CA out of ${caMax}`}
-          inputMode="decimal"
-          autoComplete="off"
-          disabled={locked}
-          value={values.ca}
-          onChange={(e) => setValues((v) => ({ ...v, ca: e.target.value }))}
-          className={boxClass}
-        />
-        <input
-          name="exam"
-          aria-label={`${name}: exam out of ${examMax}`}
-          inputMode="decimal"
-          autoComplete="off"
-          disabled={locked}
-          value={values.exam}
-          onChange={(e) => setValues((v) => ({ ...v, exam: e.target.value }))}
-          className={boxClass}
-        />
-        <span className="text-center leading-tight" aria-live="polite">
-          <b className="block text-[18px] tabular-nums">{total === null || Number.isNaN(total) ? "–" : Number(total.toFixed(1))}</b>
-          <span className="text-caption font-bold text-ink-muted">{band?.grade ?? ""}</span>
-        </span>
-      </form>
-      <p className="mt-1 min-h-5 text-caption" aria-live="polite">
-        {tooHigh ? (
-          <span className={errorClass}>{`CA is out of ${caMax} and the exam out of ${examMax}.`}</span>
-        ) : state.error && !pending ? (
-          <span className={errorClass}>
-            {state.error}{" "}
-            <button type="button" onClick={saveIfChanged} className="font-bold text-brand underline">
-              Try again
-            </button>
-          </span>
-        ) : pending ? (
-          <span className="text-ink-muted">Saving…</span>
-        ) : changed ? (
-          <button type="button" onClick={saveIfChanged} className="font-bold text-brand underline">
-            Save {name.split(" ")[0]}&apos;s scores
-          </button>
-        ) : state.saved ? (
-          <span className="font-bold text-success-ink">Saved</span>
-        ) : null}
-      </p>
-    </li>
-  );
-}
 
 /** A comment or recommendation, with Wardwise's suggestion ready to use or change. */
 export function NoteForm({

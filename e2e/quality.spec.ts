@@ -57,6 +57,7 @@ const SCREENS: Screen[] = [
   { name: "scores-teacher", host: NORTH, path: () => "/scores", as: "teacher" },
   { name: "results-admin", host: NORTH, path: () => "/results", as: "admin" },
   { name: "grading", host: NORTH, path: () => "/settings/grading", as: "admin" },
+  { name: "card-designs", host: NORTH, path: () => "/settings/cards", as: "admin" },
   { name: "child-academics-parent", host: NORTH, path: ({ studentId }) => `/children/${studentId}`, as: "parent" },
   // Step 9: photos by parents.
   { name: "my-profile-parent", host: NORTH, path: () => "/my-profile", as: "parent" },

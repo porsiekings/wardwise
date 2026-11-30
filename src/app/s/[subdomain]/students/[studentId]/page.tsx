@@ -11,6 +11,7 @@ import { formatPhone } from "@/lib/login-id";
 import { capitalise, initials, statusLabel, type StudentRecord } from "@/lib/students";
 import { signStudentPhotos } from "@/lib/supabase/admin";
 import { ReissueForm, PrintOne } from "../../cards/card-controls";
+import { cardLook } from "../../cards/card-assets";
 import { CardPreview } from "../../cards/card-preview";
 import { lagosToday } from "../../reports/report-query";
 import { MessageList } from "../../messages/message-list";
@@ -87,7 +88,7 @@ async function Student({
   const s = data as StudentRecord;
 
   // Wide screens also show the list beside the record, with the same search as before.
-  const { year, classes } = await currentClasses(supabase);
+  const [{ year, classes }, look] = await Promise.all([currentClasses(supabase), cardLook(supabase, school)]);
   const query = readListQuery(raw, classes);
   const [{ data: list }, { data: cardRows }] = await Promise.all([
     supabase.rpc("students_find", {
@@ -304,7 +305,13 @@ async function Student({
     <div className="space-y-5">
       {activeCard ? (
         <>
-          <CardPreview schoolName={school.name} student={{ name: s.full_name, classLabel: s.class_label, admissionNo: s.admission_no }} caption={null} />
+          <CardPreview
+            design={look.design}
+            school={look.preview}
+            student={{ name: s.full_name, classLabel: s.class_label, admissionNo: s.admission_no }}
+            photoUrl={photo}
+            caption={null}
+          />
           <p className="text-center">
             <Pill tone="brand">
               Working since {dayOf(activeCard.issued_at)}

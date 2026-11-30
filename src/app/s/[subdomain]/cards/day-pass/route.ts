@@ -2,8 +2,7 @@ import { buildCardsPdf } from "@/lib/id-card-pdf";
 import { dayOf } from "@/lib/gate";
 import { getPublicSchool } from "@/lib/schools";
 import { createSessionClient } from "@/lib/supabase/server";
-import { getSite } from "@/lib/website";
-import { logoForCard, photoForCard } from "../card-assets";
+import { photoForCard, schoolForCard } from "../card-assets";
 
 // GET /cards/day-pass?student=<id>
 // A one-day pass for a student who forgot their card (FR-4.5). day_pass_issue() lets only the
@@ -41,7 +40,7 @@ export async function GET(request: Request, ctx: RouteContext<"/s/[subdomain]/ca
   }
   const row = (data as Row[])[0];
 
-  const [site, logoPng, photoJpeg] = await Promise.all([getSite(subdomain), logoForCard(school.logo_path), photoForCard(row.photo_path)]);
+  const [cardSchool, photoJpeg] = await Promise.all([schoolForCard(supabase, school, null), photoForCard(row.photo_path)]);
   const pdf = await buildCardsPdf(
     [
       {
@@ -53,15 +52,7 @@ export async function GET(request: Request, ctx: RouteContext<"/s/[subdomain]/ca
         dayPass: `Day pass: ${dayOf(row.valid_on)} only`,
       },
     ],
-    {
-      name: school.name,
-      brand: school.brand_color,
-      tint: school.tint_color,
-      logoPng,
-      address: site?.settings.address ?? null,
-      phone: site?.settings.phone ?? null,
-      yearName: null,
-    },
+    cardSchool,
     "sheet",
   );
 

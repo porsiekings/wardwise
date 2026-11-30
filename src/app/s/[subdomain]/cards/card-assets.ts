@@ -1,7 +1,12 @@
 import "server-only";
 import sharp from "sharp";
 import { downloadStudentPhoto } from "@/lib/supabase/admin";
-import { photoUrl } from "@/lib/website";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { houseColours, isDesignId, type DesignId } from "@/lib/card-designs";
+import type { PreviewSchool } from "./card-preview";
+import type { CardSchool } from "@/lib/id-card-pdf";
+import type { PublicSchool } from "@/lib/schools";
+import { getSite, photoUrl } from "@/lib/website";
 
 // Pictures for printed ID cards and day passes.
 
@@ -27,4 +32,43 @@ export async function logoForCard(path: string | null) {
   } catch {
     return null;
   }
+}
+
+/** Everything about the school that a printed card shows, in the school's chosen design. */
+export async function schoolForCard(
+  supabase: SupabaseClient,
+  school: PublicSchool,
+  yearName: string | null,
+): Promise<CardSchool> {
+  const [site, logoPng, { data: design }] = await Promise.all([
+    getSite(school.subdomain),
+    logoForCard(school.logo_path),
+    supabase.rpc("card_design"),
+  ]);
+  return {
+    name: school.name,
+    brand: school.brand_color,
+    tint: school.tint_color,
+    logoPng,
+    address: site?.settings.address ?? null,
+    phone: site?.settings.phone ?? null,
+    yearName,
+    motto: site?.settings.motto ?? null,
+    houses: houseColours(site?.sections.houses, school.brand_color),
+    design: isDesignId(design) ? design : "classic",
+  };
+}
+
+/** The school's chosen design and what the on-screen card pictures show. */
+export async function cardLook(supabase: SupabaseClient, school: PublicSchool): Promise<{ design: DesignId; preview: PreviewSchool }> {
+  const [site, { data: design }] = await Promise.all([getSite(school.subdomain), supabase.rpc("card_design")]);
+  return {
+    design: isDesignId(design) ? design : "classic",
+    preview: {
+      name: school.name,
+      motto: site?.settings.motto ?? null,
+      logoUrl: school.logo_path ? photoUrl(school.logo_path) : null,
+      houses: houseColours(site?.sections.houses, school.brand_color),
+    },
+  };
 }

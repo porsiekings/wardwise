@@ -1,8 +1,7 @@
 import { buildCardsPdf, type CardData, type CardFormat } from "@/lib/id-card-pdf";
 import { getPublicSchool } from "@/lib/schools";
 import { createSessionClient } from "@/lib/supabase/server";
-import { getSite } from "@/lib/website";
-import { logoForCard, photoForCard } from "../card-assets";
+import { photoForCard, schoolForCard } from "../card-assets";
 
 // GET /cards/print?which=class&class=<id>&format=sheet
 // Builds the ID card PDF. cards_for_print() lets only the school's proprietor and admins
@@ -49,10 +48,8 @@ export async function GET(request: Request, ctx: RouteContext<"/s/[subdomain]/ca
   const rows = (data as Row[] | null) ?? [];
   if (rows.length === 0) return back("none");
 
-  const [site, { data: year }, logoPng, photos] = await Promise.all([
-    getSite(subdomain),
+  const [{ data: year }, photos] = await Promise.all([
     supabase.from("academic_year").select("name").eq("is_current", true).maybeSingle(),
-    logoForCard(school.logo_path),
     Promise.all(rows.map((r) => photoForCard(r.photo_path))),
   ]);
 
@@ -63,19 +60,7 @@ export async function GET(request: Request, ctx: RouteContext<"/s/[subdomain]/ca
     classLabel: r.class_label,
     photoJpeg: photos[i],
   }));
-  const pdf = await buildCardsPdf(
-    cards,
-    {
-      name: school.name,
-      brand: school.brand_color,
-      tint: school.tint_color,
-      logoPng,
-      address: site?.settings.address ?? null,
-      phone: site?.settings.phone ?? null,
-      yearName: (year as { name: string } | null)?.name ?? null,
-    },
-    format,
-  );
+  const pdf = await buildCardsPdf(cards, await schoolForCard(supabase, school, (year as { name: string } | null)?.name ?? null), format);
 
   const label = (which === "student" ? rows[0].full_name : which === "class" ? (rows[0].class_label ?? "class") : which)
     .toLowerCase()

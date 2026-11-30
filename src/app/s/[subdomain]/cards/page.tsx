@@ -5,11 +5,13 @@ import { EmptyState, IconTile, MiniStat } from "@/components/app";
 import { Toast } from "@/components/app-client";
 import { CardIcon, PrintIcon, ShieldIcon, StudentsIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
-import { cardClass, inputClass, pressClass, primaryButtonClass } from "@/components/ui";
+import { cardClass, inputClass, pressClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { classLabel } from "@/lib/students";
 import { SchoolShell } from "../school-shell";
 import { issueMissingCards } from "../students/actions";
 import { currentClasses, requireRecordsManager } from "../students/records";
+import { DESIGNS } from "@/lib/card-designs";
+import { cardLook } from "./card-assets";
 import { CardPreview } from "./card-preview";
 
 type Summary = { students: number; with_card: number; without_card: number; not_printed: number };
@@ -48,7 +50,7 @@ async function Cards({
 }) {
   const [{ subdomain }, query] = await Promise.all([params, searchParams]);
   const { supabase, me, school } = await requireRecordsManager(subdomain);
-  const [{ data }, { classes }] = await Promise.all([supabase.rpc("cards_summary"), currentClasses(supabase)]);
+  const [{ data }, { classes }, look] = await Promise.all([supabase.rpc("cards_summary"), currentClasses(supabase), cardLook(supabase, school)]);
   const sum = (data as Summary[] | null)?.[0] ?? { students: 0, with_card: 0, without_card: 0, not_printed: 0 };
   const made = typeof query.made === "string" ? Number(query.made) : null;
   const problem = typeof query.print === "string" ? PRINT_PROBLEMS[query.print] : undefined;
@@ -160,7 +162,10 @@ async function Cards({
           </div>
           <aside className={`${cardClass} xl:sticky xl:top-6`}>
             <h2 className="mb-4 text-heading font-bold">What a card looks like</h2>
-            <CardPreview schoolName={school.name} caption="The back says where to return it if found." />
+            <CardPreview design={look.design} school={look.preview} caption={`${DESIGNS[look.design].name} design. The back says where to return it if found.`} />
+            <Link href="/settings/cards" className={`${secondaryButtonClass} mt-4`}>
+              Change the design
+            </Link>
           </aside>
         </div>
       )}

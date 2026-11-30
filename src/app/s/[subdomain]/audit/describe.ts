@@ -3,6 +3,8 @@
 import { roleLabel, type Role } from "@/lib/roles";
 import { statusLabel, type StudentStatus } from "@/lib/students";
 
+const CARD_DESIGN_NAMES: Record<string, string> = { classic: "Classic band", portrait: "Portrait", crest: "Crest", stripes: "House stripes" };
+
 export type Entry = {
   id: number;
   at: string;
@@ -42,6 +44,7 @@ export type Entry = {
     term?: string;
     ca?: number;
     exam?: number;
+    design?: string;
   };
 };
 
@@ -90,6 +93,9 @@ export function describe(e: Entry): string {
       return `${who} published the ${e.details.term ?? ""} term result${e.details.count === 1 ? "" : "s"} for ${e.details.classes ?? "classes"}`.replace("the  term", "the term");
     case "score_corrected":
       return `${who} corrected ${them}'s ${e.details.subject ?? ""} score after the result was published`.replace("'s  score", "'s score");
+    // Step 10: the school's ID card design.
+    case "card_design_changed":
+      return `${who} changed the ID card design to ${CARD_DESIGN_NAMES[String(e.details.design)] ?? "a new design"}`;
     case "grading_changed":
       return `${who} changed the grading (CA ${e.details.ca ?? "?"}, exam ${e.details.exam ?? "?"})`;
     // Step 7: the school read a chat between a family and a staff member (always written down).

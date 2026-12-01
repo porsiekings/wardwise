@@ -118,7 +118,8 @@ export function ScoreSheet({
             const ca = num(v.ca);
             const exam = num(v.exam);
             const total = ca === null && exam === null ? null : (ca ?? 0) + (exam ?? 0);
-            const band = total === null || Number.isNaN(total) ? undefined : bandFor(bands, total);
+            // A grade only once both scores are in: a CA alone would always look like a fail.
+            const band = total === null || Number.isNaN(total) || ca === null || exam === null ? undefined : bandFor(bands, total);
             const why = problem(p.id);
             const changed = changedIds.includes(p.id);
             const done = !changed && saved[p.id].ca !== "" && saved[p.id].exam !== "";
@@ -165,7 +166,7 @@ export function ScoreSheet({
                   <div className="grid h-14 place-items-center rounded-[14px] bg-surface-sunk text-center leading-tight" aria-live="polite">
                     <span>
                       <b className="block text-[20px] tabular-nums">{total === null || Number.isNaN(total) ? "–" : Number(total.toFixed(1))}</b>
-                      <span className="text-caption font-bold text-ink-muted">{band?.grade ?? "Total"}</span>
+                      <span className="text-caption font-bold text-ink-muted">{band?.grade ?? (total === null || Number.isNaN(total) ? "Total" : "So far")}</span>
                     </span>
                   </div>
                 </div>

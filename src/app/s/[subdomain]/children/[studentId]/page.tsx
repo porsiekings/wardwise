@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, IconTile, Pill, Row, RowList, SectionTitle } from "@/components/app";
+import { EmptyState, IconTile, MiniStat, Pill, Row, RowList, SectionTitle } from "@/components/app";
 import Link from "next/link";
 import { Toast } from "@/components/app-client";
-import { CameraIcon, ChartIcon } from "@/components/icons";
+import { CalendarIcon, CameraIcon, ChartIcon, ClockIcon, GateIcon } from "@/components/icons";
 import { Bone, Loading } from "@/components/skeleton";
 import { cardClass } from "@/components/ui";
+import { dayText, timeText } from "@/lib/attendance";
 import { scoreText, termName } from "@/lib/grading";
 import { isFamilyRole } from "@/lib/roles";
 import { requireMember, schoolOrNotFound } from "../../member";
@@ -33,6 +34,9 @@ export default function ChildPage(props: PageProps<"/s/[subdomain]/children/[stu
 
 type TermRow = { term_id: string; number: number; starts_on: string; ends_on: string; published: boolean; has_scores: boolean };
 type Line = { subject: string; ca: number | null };
+type Day = { term_number: number; day: string; status: "present" | "late" | "absent" | "excused"; first_in: string | null; last_out: string | null; left_early: boolean; excused_reason: string | null };
+
+const lagosToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 
 async function Child({
   params,
@@ -53,7 +57,9 @@ async function Child({
   const name = (who as { full_name: string } | null)?.full_name ?? "Academics";
   const hasPhoto = !!(who as { photo_path: string | null } | null)?.photo_path;
   const first = name.split(" ")[0];
-  const grading = await loadGrading(supabase);
+  const [grading, { data: dayData }] = await Promise.all([loadGrading(supabase), supabase.rpc("child_attendance", { p_student: studentId })]);
+  const days = (dayData as Day[] | null) ?? [];
+  const today = lagosToday();
 
   // CA so far in the latest unpublished term that has scores (families see it if the school allows).
   const open = [...terms].reverse().find((t) => !t.published && t.has_scores);
@@ -79,6 +85,8 @@ async function Child({
       }
     >
       {query.saved === "photo_sent" && <Toast message="Photo sent. It shows once the school has approved it." />}
+      <Attendance days={days} today={today} first={first} />
+
       <SectionTitle>Results</SectionTitle>
       {published.length === 0 ? (
         <div className={cardClass}>
@@ -122,5 +130,53 @@ async function Child({
         </>
       )}
     </SchoolShell>
+  );
+}
+
+const STATUS: Record<Day["status"], { label: string; tone: "brand" | "gold" | "red" | "blue" }> = {
+  present: { label: "On time", tone: "brand" },
+  late: { label: "Late", tone: "gold" },
+  absent: { label: "Absent", tone: "red" },
+  excused: { label: "Excused", tone: "blue" },
+};
+
+/** Attendance this term (step 11): totals, then the last two weeks day by day. */
+function Attendance({ days, today, first }: { days: Day[]; today: string; first: string }) {
+  if (days.length === 0) return null;
+  // Today only counts once the day is over or the child has arrived.
+  const counted = days.filter((d) => d.day !== today || d.first_in);
+  const present = counted.filter((d) => d.status === "present" || d.status === "late").length;
+  const late = counted.filter((d) => d.status === "late").length;
+  const absent = counted.filter((d) => d.status === "absent").length;
+  const excused = counted.filter((d) => d.status === "excused").length;
+  const recent = days.slice(0, 10);
+  return (
+    <>
+      <SectionTitle action={<Pill tone="grey">{termName(days[0].term_number)}</Pill>}>Attendance this term</SectionTitle>
+      <div className="grid grid-cols-3 gap-3">
+        <MiniStat value={present} label={`of ${counted.length} school days in`} tone="brand" icon={<GateIcon />} />
+        <MiniStat value={late} label={late === 1 ? "day late" : "days late"} tone="gold" icon={<ClockIcon />} />
+        <MiniStat value={absent} label={`${absent === 1 ? "day" : "days"} absent${excused ? `, ${excused} excused` : ""}`} tone="red" icon={<CalendarIcon />} />
+      </div>
+      <ul className={`${cardClass} mt-3 p-1.5`} aria-label={`${first}'s last ${recent.length} school days`}>
+        {recent.map((d) => {
+          const waiting = d.day === today && !d.first_in;
+          const s = STATUS[d.status];
+          const times = [d.first_in && `In ${timeText(d.first_in)}`, d.last_out && `home ${timeText(d.last_out)}`].filter(Boolean).join(", ");
+          return (
+            <li key={d.day} className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 first:border-0">
+              <span className="min-w-0">
+                <b className="block">{d.day === today ? "Today" : dayText(d.day)}</b>
+                <span className="block text-caption text-ink-muted">
+                  {waiting ? "Not in yet" : d.status === "excused" ? (d.excused_reason ?? "Excused by the school") : times || "Not at school"}
+                  {d.left_early ? ". Left before closing time" : ""}
+                </span>
+              </span>
+              {waiting ? <Pill tone="grey">Not in yet</Pill> : <Pill tone={s.tone}>{s.label}</Pill>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

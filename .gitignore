@@ -67,3 +67,4 @@ supabase/.branches
 
 # personal Claude Code settings (launch.json is shared)
 .claude/settings.local.json
+rehearsal/shots/

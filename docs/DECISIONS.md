@@ -336,6 +336,15 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
       - **The house stripes use the houses on the school's website** when it has two or more; otherwise the school colour with gold, blue and red. The motto also comes from the website.
       - **Fixed in every design and checked by tests:** the QR is at least 20 mm with its white border and scans back to the card's own code; nothing important within 1.5 mm of the cut edge; text at least 6 pt; no text overlapping. Long names wrap (double-barrelled names break at the hyphen), then end with "…".
       - Cards already printed keep working whatever the design.
+  - **30 November and 1 December 2026, step 11: demo rehearsal (owner):**
+    - **Devices for the demo:** a laptop on the big screen (proprietor, plus a private window for the teacher), phone 1 as the gate, phone 2 as the parent. The run-sheet is a private page: https://claude.ai/artifact/PzQygJzomEzAgPBQJmTUnR (no passwords in it).
+    - **Invented past gate scans** (`npm run demo:attendance`): three weeks of past school days, or back to the school's first practice scan if earlier, so there are no gaps. Today is left empty for the live scan. No messages are sent for them.
+    - **Reset for demo morning** (`npm run demo:reset`): JSS 3A goes back to unpublished with its Mathematics exam scores and comments empty, the sample chat starts afresh, and photos sent by the sample parents and not approved are removed. **Gate scans and sent messages are never deleted** (they're the school's records), so rehearsals happen at least a day before the demo.
+    - **Found in rehearsal and fixed:**
+      - The score sheet showed "F9" beside every pupil still waiting for an exam score. A grade now shows only when CA and exam are both in; until then it says "So far".
+      - **Parents can now see their child's attendance this term** on the child's page (owner, 1 December 2026): days in, days late, days absent, and the last ten school days with arrival and home times. Same rules as the office's reports. **Days before the school's first gate scan don't count as absences**, so a school that starts mid-term isn't shown as full of absences.
+    - **Photos in Chats** (left over from step 9): approved, built separately.
+    - `npm run rehearse` runs the parent, teacher, gate and website parts of the story on the laptop with screenshots. The proprietor parts need the authenticator code, so they're rehearsed by hand.
   - **27 November 2026, what parents will see next (owner):**
     - **Step 8, grades and results:** a parent taps a child to see their academics (scores by subject through the term). When the school publishes the term's results, the same results appear on the student's own portal and on the parent's, together, with a push alert "Results are ready". Nothing shows before the school publishes.
     - **Step 9, photos:** the parent adds their own profile photo and a banner picture on their portal, and their children's photos (the school approves a child's photo before it shows).

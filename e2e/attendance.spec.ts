@@ -3,7 +3,7 @@
 import { readSheet } from "read-excel-file/node";
 import { PDFDocument } from "pdf-lib";
 import { expect, test } from "@playwright/test";
-import { at, fetchInPage, person, schoolHost, signInAtSchool } from "./helpers";
+import { at, fetchInPage, person, schoolHost, signInAtSchool, testParent } from "./helpers";
 
 const NORTH = schoolHost("north");
 type GateStudent = { id: string; name: string; token: string };
@@ -96,5 +96,17 @@ test.describe("attendance and reports", () => {
     const rows = await readSheet(Buffer.from(excel.body));
     // No day lines: no marks at all for a student outside the teacher's class.
     expect(rows.some((r) => ["Present", "Late", "Absent", "Excused"].includes(String(r[1])))).toBe(false);
+  });
+});
+
+// Step 11: a parent sees their child's attendance this term on the child's page.
+test.describe("a parent's view of attendance", () => {
+  test("the child's page shows this term's days in, late and absent, and the last school days", async ({ page }) => {
+    await signInAtSchool(page, testParent());
+    const { childId } = testParent() as unknown as { childId: string };
+    await page.goto(at(schoolHost("north"), `/children/${childId}`));
+    await expect(page.getByRole("heading", { name: "Attendance this term", level: 2 })).toBeVisible();
+    await expect(page.getByText(/of \d+ school days in/)).toBeVisible();
+    await expect(page.getByRole("list", { name: /last \d+ school days/ })).toBeVisible();
   });
 });

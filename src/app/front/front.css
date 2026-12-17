@@ -349,6 +349,52 @@
     radial-gradient(40% 30% at 82% 18%, rgb(245 183 0 / 0.12), transparent 70%),
     radial-gradient(50% 40% at 12% 40%, rgb(246 241 231 / 0.06), transparent 70%);
 }
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.topbar-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.topbar-links a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 14px;
+  color: var(--ivory);
+  transition: background-color 160ms;
+}
+.topbar-links a:hover {
+  background: rgb(246 241 231 / 0.1);
+}
+.topbar-links .topbar-demo {
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px rgb(246 241 231 / 0.45);
+}
+.topbar-more {
+  display: none;
+}
+@media (min-width: 900px) {
+  .topbar-more {
+    display: block;
+  }
+}
+.hero-kicker {
+  margin-bottom: 18px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffc61a;
+}
+
 .hero-title {
   font-size: clamp(40px, 6.6vw, 84px);
   line-height: 1;
@@ -379,11 +425,23 @@
   transform: rotateX(14deg);
   transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* Interactive depth: on a mouse, the scene turns towards you and the light slides across. */
+/* Interactive depth: on a mouse, hero-tilt.tsx sets --tx and --ty (-1 to 1) and the scene turns
+   to follow it, the classroom behind slides the other way, and light slides across the objects. */
+.tilting .scene {
+  transform: rotateX(calc(14deg - var(--ty, 0) * 6deg)) rotateY(calc(var(--tx, 0) * 10deg));
+  transition-duration: 600ms;
+}
+.hero-photo img {
+  scale: 1.08;
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tilting .hero-photo img {
+  transform: translate(calc(var(--tx, 0) * -14px), calc(var(--ty, 0) * -10px));
+}
+.tilting .obj-sheen {
+  transform: translateX(calc(var(--tx, 0) * 40% + 10%));
+}
 @media (hover: hover) {
-  .stage:hover .scene {
-    transform: rotateX(8deg) rotateY(-5deg);
-  }
   .stage:hover .obj-sheen {
     transform: translateX(30%);
   }
@@ -822,7 +880,111 @@
   }
 }
 
-/* ---------- 5. Kept safe ---------- */
+/* ---------- 5. Everyone has their own Wardwise ---------- */
+/* Each role is an ID badge on a lanyard clip, hanging at its own angle; it straightens and
+   lifts towards you when pointed at or focused. */
+.roles-room {
+  background:
+    radial-gradient(60% 50% at 85% 10%, rgb(245 183 0 / 0.08), transparent 70%),
+    radial-gradient(50% 50% at 10% 90%, rgb(60 207 126 / 0.1), transparent 70%),
+    var(--charcoal);
+}
+.badges {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px 22px;
+  padding-top: 14px;
+  perspective: 1400px;
+}
+@media (min-width: 640px) {
+  .badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .badges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 44px 28px;
+  }
+}
+.badge {
+  --face: #ffc61a;
+  --tilt: -1.2deg;
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #ffffff 0%, #f3efe6 100%);
+  color: var(--charcoal);
+  transform: rotateZ(var(--tilt)) rotateX(6deg);
+  transform-origin: 50% -14px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 2px 0 #d9d4cb,
+    0 40px 50px -26px rgb(0 0 0 / 0.85);
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 500ms;
+}
+.badge:hover {
+  transform: rotateZ(0deg) rotateX(0deg) translateZ(40px) translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 2px 0 #d9d4cb,
+    0 60px 60px -30px rgb(0 0 0 / 0.9);
+}
+.badge-2 { --face: #ece5dd; --tilt: 0.9deg; }
+.badge-3 { --face: #9ed9b4; --tilt: -0.7deg; }
+.badge-4 { --face: #b9cdf2; --tilt: 1.2deg; }
+.badge-5 { --face: #f6c9a8; --tilt: -0.9deg; }
+.badge-6 { --face: #e3d3f5; --tilt: 0.7deg; }
+.badge-clip {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 44px;
+  height: 22px;
+  margin-left: -22px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #5d6470, #2b2e34);
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.5);
+}
+.badge-clip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 18px;
+  height: 6px;
+  margin-left: -9px;
+  border-radius: 3px;
+  background: #16181c;
+}
+.badge-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 20px 20px 0 0;
+  padding: 18px 20px 10px;
+  border-bottom: 3px solid var(--face);
+}
+.badge-top .brand-dot {
+  width: 10px;
+  height: 10px;
+  box-shadow: none;
+}
+.badge-body {
+  padding: 18px 20px 22px;
+}
+.badge-face {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: var(--face);
+  font-size: 18px;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.12);
+}
+
+/* ---------- 6. Kept safe ---------- */
 .vault {
   position: relative;
   height: 360px;
@@ -906,7 +1068,20 @@
   }
 }
 
-/* ---------- 6. The ask ---------- */
+/* ---------- 7. Made for Nigerian schools, then the ask ---------- */
+.made-tile {
+  border-radius: 20px;
+  padding: 22px 22px 24px;
+  background: linear-gradient(160deg, #ffffff 0%, #fbf8f2 100%);
+  box-shadow:
+    inset 0 3px 0 var(--green),
+    0 2px 0 #e3ddd2,
+    0 30px 40px -28px rgb(22 24 28 / 0.45);
+  transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.made-tile:hover {
+  transform: translateY(-6px);
+}
 .ask-title {
   font-size: clamp(40px, 6.4vw, 80px);
   line-height: 1;
@@ -1125,10 +1300,17 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .badge:hover,
+  .made-tile:hover {
+    transform: rotateZ(var(--tilt, 0deg));
+  }
   .scan-line {
     display: none;
   }
   .scene,
+  .hero-photo img,
+  .badge,
+  .made-tile,
   .obj-sheen,
   .story-card,
   .story-phone,

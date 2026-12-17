@@ -15,12 +15,12 @@ afterEach(cleanup);
 test("the front page says what Wardwise is", () => {
   render(<FrontPage whatsapp={whatsappLink("2348000000000")} demoUrl="http://samdeb.localhost:3002" />);
   expect(screen.getByRole("heading", { level: 1, name: "From the school gate to the report card." })).toBeDefined();
-  expect(screen.getByRole("heading", { level: 2, name: "A day at school with Wardwise" })).toBeDefined();
+  expect(screen.getByRole("heading", { level: 2, name: "A school day with Wardwise" })).toBeDefined();
 });
 
 test("every part of the school day and every area is labelled ready or coming", () => {
   render(<FrontPage demoUrl="http://samdeb.localhost:3002" />);
-  const day = screen.getByRole("heading", { name: "A day at school with Wardwise" }).closest("section")!;
+  const day = screen.getByRole("heading", { name: "A school day with Wardwise" }).closest("section")!;
   const moments = within(day).getAllByRole("listitem");
   expect(moments).toHaveLength(SCHOOL_DAY.length);
   for (const m of moments) expect(within(m).getAllByText(/^(Available now|Coming soon)$/)).toHaveLength(1);

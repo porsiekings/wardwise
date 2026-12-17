@@ -23,7 +23,7 @@ export const SCHOOL_DAY: { time: string; title: string; detail: string; status: 
     status: "now",
   },
   {
-    time: "9:00",
+    time: "11:00",
     title: "Absent? Parents know",
     detail: "One alert to each parent. The office sees the list.",
     status: "now",
@@ -42,15 +42,15 @@ export const SCHOOL_DAY: { time: string; title: string; detail: string; status: 
   },
   {
     time: "Midday",
-    title: "Announcements and parent-teacher messages",
-    detail: "News to a class. A line to the class teacher.",
-    status: "soon",
+    title: "Parent-teacher chats",
+    detail: "A parent writes to the class teacher, from any phone.",
+    status: "now",
   },
   {
     time: "Afternoon",
     title: "Results and report cards",
-    detail: "Scores entered once. Report cards sent home.",
-    status: "soon",
+    detail: "Scores entered once. Parents see the report card.",
+    status: "now",
   },
   {
     time: "Any time",
@@ -96,19 +96,29 @@ export const AREAS: { title: string; items: string; status: Status }[] = [
   },
   {
     title: "Communication",
-    items: "Announcements and parent-teacher messages.",
-    status: "soon",
+    items: "Arrival and absence alerts, and parent-teacher chats.",
+    status: "now",
   },
   {
     title: "Academics",
-    items: "Scores, report cards, timetable and homework.",
-    status: "soon",
+    items: "Scores, results and report cards. Timetable and homework to come.",
+    status: "now",
   },
   {
     title: "Fees",
     items: "Bills, online payment, receipts and debtors.",
     status: "soon",
   },
+];
+
+/** Everyone in the school signs in to their own Wardwise. */
+export const ROLES: { who: string; what: string; initials: string }[] = [
+  { who: "Proprietor", what: "The whole school at a glance, live, from any phone.", initials: "P" },
+  { who: "School admin", what: "Students, cards, classes, results and reports.", initials: "A" },
+  { who: "Teacher", what: "Their class, scores and chats with parents.", initials: "T" },
+  { who: "Gate officer", what: "Scan, see the face, done. Two seconds a child.", initials: "G" },
+  { who: "Parent", what: "Arrival alerts, attendance, results and the class teacher.", initials: "Pa" },
+  { who: "Student", what: "Their own results and report cards.", initials: "S" },
 ];
 
 export const MADE_FOR = [

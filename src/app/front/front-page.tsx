@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { unbounded } from "@/lib/brand-fonts";
-import { AREAS, KEPT_SAFE, MADE_FOR, SCHOOL_DAY, STATUS_LABEL, type Status } from "./content";
+import { AREAS, KEPT_SAFE, MADE_FOR, ROLES, SCHOOL_DAY, STATUS_LABEL, type Status } from "./content";
+import { HeroTilt } from "./hero-tilt";
 import { Bubble, Dashboard, GateScreen, IdCard, Phone, QrSymbol, ReportCard } from "./scene-pieces";
 import "./front.css";
 // Photographs from Pexels (free licence): see photos/CREDITS.md.
@@ -57,20 +58,36 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
       </a>
 
       {/* 1. The opening: Wardwise as objects floating in a dark room */}
-      <header className="hero front-dark relative overflow-hidden">
+      <header id="top" className="hero front-dark relative overflow-hidden">
+        <HeroTilt />
         <div className="hero-photo" aria-hidden="true">
           <Image src={classroom} alt="" fill loading="eager" sizes="100vw" className="object-cover" />
         </div>
         <div className="hero-light" aria-hidden="true" />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-10">
-          <p className="front-display flex items-center gap-2 text-[20px] text-[#f6f1e7]">
-            <span className="brand-dot" aria-hidden="true" />
-            Wardwise
-          </p>
+          <nav aria-label="Wardwise" className="topbar">
+            <a href="#top" className="front-display flex min-h-12 items-center gap-2 text-[20px] text-[#f6f1e7]">
+              <span className="brand-dot" aria-hidden="true" />
+              Wardwise
+            </a>
+            <ul className="topbar-links">
+              <li className="topbar-more"><a href="#how">How it works</a></li>
+              <li className="topbar-more"><a href="#runs">What it does</a></li>
+              <li className="topbar-more"><a href="#safe">Safety</a></li>
+              <li>
+                <a href={demoUrl} aria-label="See a demo school" className="topbar-demo">
+                  <span className="max-sm:hidden">See a demo school</span>
+                  <span className="sm:hidden">Demo school</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
           <div className="mx-auto mt-12 max-w-[60rem] text-center sm:mt-16">
+            <p className="hero-kicker">School management for Nigerian secondary schools</p>
             <h1 className="hero-title front-display">From the school gate to the report card.</h1>
-            <p className="mx-auto mt-6 max-w-[30rem] text-[19px] leading-[1.5] text-[#d9d4cb]">
-              One system for the whole school day. Built for Nigerian secondary schools.
+            <p className="mx-auto mt-6 max-w-[38rem] text-[19px] leading-[1.5] text-[#d9d4cb]">
+              Gate check-in with QR ID cards, an instant message to every parent, attendance, results and
+              parent chats. One system for the whole school day, JSS 1 to SS 3.
             </p>
             <div className="mt-8">
               <Actions whatsapp={whatsapp} demoUrl={demoUrl} tone="dark" />
@@ -103,7 +120,7 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
 
       <main id="main" className="flex-1">
         {/* 2. The gate story: one scan, followed as you scroll */}
-        <section aria-labelledby="story-title" className="front-ivory">
+        <section id="how" aria-labelledby="story-title" className="front-ivory scroll-mt-4">
           <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-10 lg:py-32">
             <h2 id="story-title" data-reveal className="section-title front-display max-w-[14ch]">
               One scan. Every parent knows.
@@ -159,7 +176,7 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
           <div className="relative mx-auto -mt-28 w-full max-w-6xl px-4 sm:-mt-36 sm:px-6 lg:px-10">
             <div data-reveal className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <h2 id="day-title" className="section-title front-display max-w-[13ch] text-[#f6f1e7]">
-                A day at school with Wardwise
+                A school day with Wardwise
               </h2>
               <p className="max-w-[22rem] text-[18px] leading-[1.5] text-[#d9d4cb]">
                 {ready} of these {SCHOOL_DAY.length} work today. The rest are on the way.
@@ -181,11 +198,11 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
         </section>
 
         {/* 4. Everything a school runs, as one big typographic list */}
-        <section aria-labelledby="areas-title" className="front-paper">
+        <section id="runs" aria-labelledby="areas-title" className="front-paper scroll-mt-4">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:px-10 lg:py-32">
             <div>
               <h2 id="areas-title" data-reveal className="section-title section-title-sm front-display max-w-[12ch]">
-                Everything your school runs, in one system
+                Everything your school runs, in one place
               </h2>
               {/* The people behind it: a teacher at the desks, the proprietor at hers. */}
               <div className="people" data-reveal>
@@ -219,8 +236,36 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
           </div>
         </section>
 
-        {/* 5. Kept safe: each school sealed in its own layer */}
-        <section aria-labelledby="safe-title" className="front-dark relative overflow-hidden">
+        {/* 5. Everyone has their own Wardwise: one badge per role, hanging at the gate */}
+        <section aria-labelledby="roles-title" className="front-dark roles-room relative overflow-hidden">
+          <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-20 sm:px-6 lg:px-10 lg:pt-32">
+            <h2 id="roles-title" data-reveal className="section-title front-display max-w-[16ch] text-[#f6f1e7]">
+              Everyone in the school has their own Wardwise
+            </h2>
+            <p data-reveal className="mt-6 max-w-[34rem] text-[18px] leading-[1.5] text-[#d9d4cb]">
+              Each person signs in and sees only what their role needs.
+            </p>
+            <ul className="badges mt-12">
+              {ROLES.map((r, i) => (
+                <li key={r.who} className={`badge badge-${i + 1}`}>
+                  <span className="badge-clip" aria-hidden="true" />
+                  <div className="badge-top" aria-hidden="true">
+                    <span className="brand-dot" />
+                    <span className="front-display text-[13px]">Wardwise</span>
+                  </div>
+                  <div className="badge-body">
+                    <span className="badge-face front-display" aria-hidden="true">{r.initials}</span>
+                    <h3 className="mt-4 text-[21px] font-bold leading-snug">{r.who}</h3>
+                    <p className="mt-3 text-[16px] leading-[1.45] text-[#44474e]">{r.what}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 6. Kept safe: each school sealed in its own layer */}
+        <section id="safe" aria-labelledby="safe-title" className="front-dark relative overflow-hidden scroll-mt-4">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-10 lg:py-32">
             <figure aria-label="Each school's records sit in their own sealed layer, apart from every other school. On the top layer, students arrive at school smiling." className="vault" data-reveal>
               <div className="vault-scene" aria-hidden="true">
@@ -256,13 +301,13 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
           </div>
         </section>
 
-        {/* 6. Made for Nigerian schools, then the ask */}
+        {/* 7. Made for Nigerian schools, then the ask */}
         <section aria-labelledby="ask-title" className="front-ivory relative overflow-hidden">
           <div className="mx-auto w-full max-w-6xl px-4 pt-20 sm:px-6 lg:px-10 lg:pt-28">
-            <h2 className="sr-only">Made for Nigerian schools</h2>
-            <dl data-reveal className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 data-reveal className="section-title section-title-sm front-display">Made for Nigerian schools</h2>
+            <dl data-reveal className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {MADE_FOR.map((m) => (
-                <div key={m.title} className="border-t-2 border-[#16181c] pt-4">
+                <div key={m.title} className="made-tile">
                   <dt className="front-display text-[18px] leading-snug">{m.title}</dt>
                   <dd className="mt-2 text-[16px] leading-[1.5] text-[#5d6470]">{m.detail}</dd>
                 </div>

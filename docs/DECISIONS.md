@@ -411,6 +411,20 @@ PRD v1.1 (one separate installation per school) is **replaced** by v1.2 below.
   - **No prices, sign-up or payments yet** (the "Later" row).
 - **22 November 2026, security update:** Next.js 16.4.3 to **16.4.6**. 16.4.3 had 7 known security problems, including cached pages leaking between different addresses, and each school has its own address. `npm audit` now finds no problems.
 
+- **17 December 2026, Wardwise front page in depth (owner):**
+  - The owner asked for "more layers and depth", so that it looks "like people can actually live inside" it, and chose to improve **only the Wardwise front page**; the Samdeb school site stays as it is. The concept was approved on the design canvas before building.
+  - **New:**
+    - a top bar ("How it works", "What it does", "Safety", "See a demo school");
+    - a fuller opening line saying what Wardwise does;
+    - an opening scene that turns gently with a laptop mouse (still on phones and with "reduce motion");
+    - a section "Everyone in the school has their own Wardwise", with the six roles drawn as hanging ID badges;
+    - "Made for Nigerian schools" as raised tiles.
+  - **Honest labels updated:**
+    - **results and report cards**, **parent-teacher chats**, **Communication** and **Academics** are now "Available now", as these were built in Stage 10c;
+    - class attendance, the timetable and fees stay "Coming soon";
+    - the absence alert moment shows 11:00.
+  - Phones still get almost no script: the only browser code is the small mouse tilt.
+
 ## Completed work (reference)
 
 - Stage 1 (approved): design system: https://claude.ai/artifact/Pn7z4sGkX5hWT2NBae1Ukk

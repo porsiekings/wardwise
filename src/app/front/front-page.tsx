@@ -251,7 +251,7 @@ export function FrontPage({ whatsapp, demoUrl }: { whatsapp?: string; demoUrl: s
                   <span className="badge-clip" aria-hidden="true" />
                   <div className="badge-top" aria-hidden="true">
                     <span className="brand-dot" />
-                    <span className="front-display text-[13px]">Wardwise</span>
+                    <span className="front-display text-[14px]">Wardwise</span>
                   </div>
                   <div className="badge-body">
                     <span className="badge-face front-display" aria-hidden="true">{r.initials}</span>
